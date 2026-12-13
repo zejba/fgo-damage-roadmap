@@ -34,7 +34,7 @@ import { PrimaryOutlinedButton } from '../../../components/Button.tsx/PrimaryOut
 import { Autocomplete, TextField } from '@mui/material';
 import { styled } from 'styled-components';
 
-const servantOptions = servantData.map((servant) => ({
+const servantOptions = servantData.servants.map((servant) => ({
   value: servant.id,
   label: `${servant.collectionNo}. ${servant.name}${servant.anotherVersionName ? ` [${servant.anotherVersionName}]` : ''} (${localizedServantClass[servant.className]})`
 }));
@@ -73,7 +73,7 @@ export function ServantAutoFillTab() {
         const hasGoldFou = get(hasGoldenFouAtkAtom);
         const hasFootprint = get(hasFootPrintAtom);
         const isGrandServant = get(isGrandServantAtom);
-        const servant = servantData.find((s) => s.id === servantIndex);
+        const servant = servantData.servants.find((s) => s.id === servantIndex);
         if (servantIndex === null || !servant) {
           return;
         }
