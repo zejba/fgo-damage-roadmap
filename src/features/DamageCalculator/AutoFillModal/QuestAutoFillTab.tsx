@@ -3,6 +3,7 @@ import { useSnackbar } from '../../../hooks/useSnackbarContext';
 import { useCallback, useState } from 'react';
 import { FormContainer } from '../../../components/FormContainer';
 import { defaultTurn, turnsAtom } from '../../../store/turns';
+import { startingBuffsAtom } from '../../../store/startingBuffs';
 import { v4 } from 'uuid';
 import questData from '../../../data/quest_data';
 import { enemyClassOptions, enemyAttrOptions } from '../../../data/options';
@@ -39,10 +40,23 @@ export function QuestAutoFillTab() {
             targetDamage: turn.targetDamage,
             dtdr: turn.dtdr ?? 100,
             dsr: turn.dsr
-          }
+          },
+          buffs: (turn.buffs ?? []).map((buff) => ({
+            ...buff,
+            id: v4()
+          }))
         }));
 
         set(turnsAtom, turns);
+        if (quest.startingBuffs) {
+          set(startingBuffsAtom, [
+            ..._get(startingBuffsAtom),
+            ...quest.startingBuffs.map((buff) => ({
+              ...buff,
+              id: v4()
+            }))
+          ]);
+        }
         snackbar.success(`${quest.name}の情報を入力しました`);
       },
       [selectedQuestId, classAffinity, attributeAffinity, snackbar]

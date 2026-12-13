@@ -18,5 +18,66 @@
       { "targetDamage": 984384, "dtdr": 100, "dsr": 0 },
       { "targetDamage": 1161265, "dtdr": 100, "dsr": 0 }
     ]
+  },
+  {
+    "id": "94086102",
+    "name": "蒸気式ウルトラ解析機関",
+    "turns": [{ "targetDamage": 1919047, "dtdr": 120, "dsr": 0 }]
+  },
+  {
+    "id": "94075701",
+    "name": "その魂に安らぎを",
+    "startingBuffs": [
+      {
+        "name": "咎人の鎖",
+        "type": "damagePlus",
+        "amount": -10000000,
+        "turn": -1,
+        "count": -1
+      }
+    ],
+    "turns": [{ "targetDamage": 280000, "dtdr": 120, "dsr": 0 }]
+  },
+  {
+    "id": "94070702",
+    "name": "粉骨砕骨",
+    "startingBuffs": [
+      {
+        "name": "不死隊の守り",
+        "type": "spDef",
+        "amount": 95,
+        "turn": -1,
+        "count": -1
+      }
+    ],
+    "turns": [{ "targetDamage": 350520, "dtdr": 80, "dsr": 0 }]
+  },
+  {
+    "id": "94070802",
+    "name": "CRUSH!!",
+    "startingBuffs": [
+      {
+        "name": "真理の土塊",
+        "type": "spDef",
+        "amount": 99,
+        "turn": -1,
+        "count": -1
+      }
+    ],
+    "turns": [{ "targetDamage": 720000, "dtdr": 80, "dsr": 0 }]
+  },
+  {
+    "id": "94070803",
+    "name": "邪竜さんトライアル",
+    "startingBuffs": [
+      {
+        "name": "邪竜の鱗",
+        "type": "spDef",
+        "amount": 90,
+        "turn": -1,
+        "count": -1
+      }
+    ],
+    "turns": [{ "targetDamage": 1000000, "dtdr": 100, "dsr": 0 }]
   }
 ]
