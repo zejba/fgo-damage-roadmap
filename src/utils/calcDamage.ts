@@ -465,13 +465,13 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
   // 表用のデータに加工
   const processedResult = result.map((turnResult, turnIndex) => {
     const damage90 = turnResult.baseDamages.map((baseDamage, index) =>
-      Math.floor(baseDamage * 0.9 + turnResult.constantDamages[index]!)
+      Math.max(0, Math.floor(baseDamage * 0.9 + turnResult.constantDamages[index]!))
     ) as [number, number, number, number];
     const damage100 = turnResult.baseDamages.map((baseDamage, index) =>
-      Math.floor(baseDamage * 1 + turnResult.constantDamages[index]!)
+      Math.max(0, Math.floor(baseDamage * 1 + turnResult.constantDamages[index]!))
     ) as [number, number, number, number];
     const damage110 = turnResult.baseDamages.map((baseDamage, index) =>
-      Math.floor(baseDamage * 1.099 + turnResult.constantDamages[index]!)
+      Math.max(0, Math.floor(baseDamage * 1.099 + turnResult.constantDamages[index]!))
     ) as [number, number, number, number];
     return {
       ...turnResult,
