@@ -75,7 +75,7 @@ export function calcCardDamage(input: CardDamageCalculationInput): CardDamageCal
   }
 
   const cardCorrectionValue = getCardCorrectionValue(cardType, input.npColor, input.cardIndex + 1);
-  const totalCardBuff = Math.max(buffs.card + buffs.cardPower + (fixedIsCritical ? buffs.cardIfCritical : 0) - 1);
+  const totalCardBuff = Math.max(buffs.card + buffs.cardPower + (fixedIsCritical ? buffs.cardIfCritical : 0), -1);
   const constantDamage =
     buffs.damagePlus +
     (cardCategory === 'normal' && isBusterChain ? BUSTER_CHAIN_CONSTANT_DAMAGE_COEFFICIENT * input.correctedAtk : 0);

@@ -1,0 +1,482 @@
+{
+  "title": "",
+  "servantClass": "lancer",
+  "servantAttribute": "human",
+  "servantAtk": 13545,
+  "craftEssenceAtk": 2400,
+  "npColor": "arts",
+  "npValue": 675,
+  "footprintB": 500,
+  "footprintA": 500,
+  "footprintQ": 500,
+  "npGain": 0.41,
+  "starRate": 11.8,
+  "hitCountN": 6,
+  "hitCountB": 3,
+  "hitCountA": 4,
+  "hitCountQ": 5,
+  "hitCountEX": 5,
+  "startingBuffs": [
+    {
+      "id": "4035f102-1e60-4df9-804f-008e083c02e4",
+      "name": "クラススキル",
+      "type": "criticalBuff",
+      "amount": 10,
+      "turn": -1,
+      "count": -1
+    },
+    {
+      "name": "スコア",
+      "type": "busterPowerBuff",
+      "amount": 20,
+      "turn": -1,
+      "count": -1,
+      "id": "218bc950-00ec-4ca1-808f-6c5d82bb1424"
+    },
+    {
+      "name": "スコア",
+      "type": "artsPowerBuff",
+      "amount": 20,
+      "turn": -1,
+      "count": -1,
+      "id": "d53cf57d-e3e9-41d1-9132-7231105e9d18"
+    },
+    {
+      "name": "スコア",
+      "type": "quickPowerBuff",
+      "amount": 20,
+      "turn": -1,
+      "count": -1,
+      "id": "1c66ae5d-ab0a-4c67-a0b2-66a4f072a459"
+    },
+    {
+      "name": "スコア",
+      "type": "busterCriticalBuff",
+      "amount": 20,
+      "turn": -1,
+      "count": -1,
+      "id": "8afc473b-39bd-4461-99e1-146b8a28fd43"
+    },
+    {
+      "name": "スコア",
+      "type": "artsCriticalBuff",
+      "amount": 40,
+      "turn": -1,
+      "count": -1,
+      "id": "a941cd84-ab26-45e4-b4f5-c6272d6a7074"
+    },
+    {
+      "name": "スコア",
+      "type": "quickCriticalBuff",
+      "amount": 60,
+      "turn": -1,
+      "count": -1,
+      "id": "a4077394-30f6-450e-8328-32e915827a8c"
+    },
+    {
+      "name": "スコア",
+      "type": "extraBuff",
+      "amount": 50,
+      "turn": -1,
+      "count": -1,
+      "id": "99350598-320b-4d3a-a2bf-412b6be7e760"
+    },
+    {
+      "name": "スコア",
+      "type": "criticalBuff",
+      "amount": 10,
+      "turn": -1,
+      "count": -1,
+      "id": "61db8e37-5d18-40ba-8703-105a15ff984b"
+    },
+    {
+      "name": "スコア",
+      "type": "noblePhantasmBuff",
+      "amount": 10,
+      "turn": -1,
+      "count": -1,
+      "id": "6072636d-a77f-4ed3-85bc-0cc54de8fd83"
+    },
+    {
+      "name": "スコア",
+      "type": "starGetBuff",
+      "amount": 50,
+      "turn": -1,
+      "count": -1,
+      "id": "fd45aaca-7270-4c8d-8609-7a0e418aca00"
+    },
+    {
+      "name": "AS4(クリ)",
+      "type": "criticalBuff",
+      "amount": 30,
+      "turn": -1,
+      "count": -1,
+      "id": "ee593453-77e3-4624-bdfe-a5a0354b78ef"
+    },
+    {
+      "name": "黒聖杯",
+      "type": "noblePhantasmBuff",
+      "amount": 80,
+      "turn": -1,
+      "count": -1,
+      "id": "1ddd6843-8e1b-44f4-9e14-7e77e446c73a"
+    },
+    {
+      "name": "",
+      "type": "npSuperEffectiveCorrection",
+      "amount": 150,
+      "turn": -1,
+      "count": -1,
+      "id": "2a2973ea-ee7d-4b32-a4c6-af7ddcecf795"
+    }
+  ],
+  "turns": [
+    {
+      "id": "07224444-544b-4fee-bbec-50c5deba640a",
+      "params": {
+        "classAffinity": 1,
+        "attributeAffinity": 1,
+        "targetDamage": 707526,
+        "dtdr": 100,
+        "dsr": 0
+      },
+      "buffs": [
+        {
+          "name": "",
+          "type": "quickBuff",
+          "amount": 20,
+          "turn": 3,
+          "count": -1,
+          "id": "36b49e7c-f58b-4611-ba75-84eb4528d7fc"
+        },
+        {
+          "name": "",
+          "type": "noblePhantasmBuff",
+          "amount": 30,
+          "turn": 3,
+          "count": -1,
+          "id": "2254e1e0-28f3-4b31-81d3-07f12d9f09e3"
+        },
+        {
+          "name": "",
+          "type": "criticalBuff",
+          "amount": 30,
+          "turn": 3,
+          "count": -1,
+          "id": "a9d1aab9-c390-4c24-9abb-e1acf1811a05"
+        },
+        {
+          "name": "",
+          "type": "artsBuff",
+          "amount": 70,
+          "turn": 3,
+          "count": -1,
+          "id": "0040fec6-e6a1-4492-a511-8b0aa1308854"
+        },
+        {
+          "name": "",
+          "type": "quickBuff",
+          "amount": 70,
+          "turn": 3,
+          "count": -1,
+          "id": "a8b5fe20-763f-4cf0-b9cd-3700f0588391"
+        },
+        {
+          "name": "",
+          "type": "atkBuff",
+          "amount": 20,
+          "turn": 3,
+          "count": -1,
+          "id": "ec4ccf23-b0c7-407e-962e-d37a4d851864"
+        },
+        {
+          "name": "",
+          "type": "criticalBuff",
+          "amount": 150,
+          "turn": 3,
+          "count": -1,
+          "id": "48cdc8d6-6ad9-4b1b-831e-67bfa4d24118"
+        },
+        {
+          "name": "",
+          "type": "artsBuff",
+          "amount": 50,
+          "turn": 3,
+          "count": -1,
+          "id": "8fb9d622-da56-4831-8393-03ff57fb44d9"
+        },
+        {
+          "name": "",
+          "type": "atkBuff",
+          "amount": 15,
+          "turn": 3,
+          "count": -1,
+          "id": "92eb7d49-f420-48ae-b9ec-9a4413887961"
+        },
+        {
+          "name": "",
+          "type": "atkBuff",
+          "amount": 40,
+          "turn": 1,
+          "count": -1,
+          "id": "3edb2548-2480-4971-82b9-a345b309d1f1"
+        },
+        {
+          "name": "",
+          "type": "atkBuff",
+          "amount": 20,
+          "turn": 3,
+          "count": -1,
+          "id": "44bb434a-ca86-479f-8aad-50527f68e296"
+        }
+      ],
+      "card1": {
+        "params": {
+          "type": "quick",
+          "isCritical": true,
+          "damageJudgement": "nothing",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card2": {
+        "params": {
+          "type": "noblePhantasm",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": [
+          {
+            "name": "",
+            "type": "artsBuff",
+            "amount": 30,
+            "turn": 3,
+            "count": -1,
+            "id": "cfe0ae15-1802-4990-9df7-0e997fa8ad0e"
+          },
+          {
+            "name": "",
+            "type": "criticalBuff",
+            "amount": 50,
+            "turn": 3,
+            "count": -1,
+            "id": "292a55c0-c9f0-4412-93b7-798b99a6b848"
+          }
+        ]
+      },
+      "card3": {
+        "params": {
+          "type": "arts",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card4": {
+        "params": {
+          "type": "extra",
+          "isCritical": false,
+          "damageJudgement": "nothing",
+          "overKillCount": null
+        },
+        "buffs": []
+      }
+    },
+    {
+      "id": "27528bc8-c337-4e98-9559-7ab16a0872b8",
+      "params": {
+        "classAffinity": 1,
+        "attributeAffinity": 1,
+        "targetDamage": 861336,
+        "dtdr": 100,
+        "dsr": 0
+      },
+      "buffs": [
+        {
+          "name": "",
+          "type": "atkBuff",
+          "amount": 20,
+          "turn": 3,
+          "count": -1,
+          "id": "53550c92-0193-406b-a9b9-e11ecce80724"
+        },
+        {
+          "name": "",
+          "type": "artsBuff",
+          "amount": 50,
+          "turn": 3,
+          "count": -1,
+          "id": "feea4a48-7a9f-48c3-b131-7eb7f9d34b2c"
+        }
+      ],
+      "card1": {
+        "params": {
+          "type": "noblePhantasm",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": [
+          {
+            "name": "",
+            "type": "artsBuff",
+            "amount": 15,
+            "turn": 3,
+            "count": -1,
+            "id": "e4c6fa37-e188-4ec9-92aa-485bc1f3f83e"
+          },
+          {
+            "name": "",
+            "type": "criticalBuff",
+            "amount": 50,
+            "turn": 3,
+            "count": -1,
+            "id": "6857ba19-d9f5-4733-ab36-7d1b25432e6c"
+          }
+        ]
+      },
+      "card2": {
+        "params": {
+          "type": "arts",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card3": {
+        "params": {
+          "type": "buster",
+          "isCritical": true,
+          "damageJudgement": "nothing",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card4": {
+        "params": {
+          "type": "extra",
+          "isCritical": false,
+          "damageJudgement": "nothing",
+          "overKillCount": null
+        },
+        "buffs": []
+      }
+    },
+    {
+      "id": "1ee23c4d-0574-4cf9-bd81-25824527b785",
+      "params": {
+        "classAffinity": 1,
+        "attributeAffinity": 1,
+        "targetDamage": 984384,
+        "dtdr": 100,
+        "dsr": 0
+      },
+      "buffs": [
+        {
+          "name": "",
+          "type": "atkBuff",
+          "amount": 20,
+          "turn": 1,
+          "count": -1,
+          "id": "33165c6d-a52f-4018-8735-713e8a139c73"
+        },
+        {
+          "name": "",
+          "type": "artsBuff",
+          "amount": 50,
+          "turn": 1,
+          "count": -1,
+          "id": "5fc4e1b0-f3b5-4539-bf32-8c85be0febd4"
+        }
+      ],
+      "card1": {
+        "params": {
+          "type": "noblePhantasm",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card2": {
+        "params": {
+          "type": "buster",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card3": {
+        "params": {
+          "type": "buster",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card4": {
+        "params": {
+          "type": "extra",
+          "isCritical": false,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      }
+    },
+    {
+      "id": "030b13b8-6ff6-4688-90e3-09c611c4aff4",
+      "params": {
+        "classAffinity": 1,
+        "attributeAffinity": 1,
+        "targetDamage": 1161265,
+        "dtdr": 100,
+        "dsr": 0
+      },
+      "buffs": [],
+      "card1": {
+        "params": {
+          "type": "noblePhantasm",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card2": {
+        "params": {
+          "type": "buster",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card3": {
+        "params": {
+          "type": "buster",
+          "isCritical": true,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      },
+      "card4": {
+        "params": {
+          "type": "extra",
+          "isCritical": false,
+          "damageJudgement": "default",
+          "overKillCount": null
+        },
+        "buffs": []
+      }
+    }
+  ],
+  "isColored": true,
+  "isNpStarCalculated": false
+}

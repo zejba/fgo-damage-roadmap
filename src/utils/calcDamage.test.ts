@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { CardColor, CardType } from '../data/types';
 import { calculateDamages, convertBuffForCalc, convertTurnForCalc } from './calcDamage';
@@ -18,8 +19,8 @@ describe('calc functions', () => {
         atk: 0, card: 0, cardPower: 0, cardIfCritical: 0, noblePhantasm: 0, critical: 0,
         special: 0, specialDef: 0, npValueUp: 0, npSuperEffectiveCorrection: 0, damagePlus: 0
       }
-    })).toEqual({ baseDamage: 115, constantDamage: 0, damageCoefficient: 1,
-      cardCorrectionValue: 1.5, totalCardBuff: -1 });
+    })).toEqual({ baseDamage: 460, constantDamage: 0, damageCoefficient: 1,
+      cardCorrectionValue: 1.5, totalCardBuff: 0 });
   });
 
   it('calculates NP damage and buster-chain constant damage', () => {
@@ -30,11 +31,11 @@ describe('calc functions', () => {
     const damage = calcCardDamage({ selectedColors: ['buster', 'buster', 'buster'], cardIndex: 1,
       cardType: 'buster', isCritical: false, npColor: 'buster', npValue: 100, correctedAtk: 1000,
       classAffinity: 1, attributeAffinity: 1, buffs });
-    expect(damage.baseDamage).toBe(115);
+    expect(damage.baseDamage).toBe(529);
     expect(damage.constantDamage).toBe(200);
     expect(calcCardDamage({ selectedColors: colors, cardIndex: 0, cardType: 'noblePhantasm',
       isCritical: true, npColor: 'arts', npValue: 300, correctedAtk: 1000, classAffinity: 1,
-      attributeAffinity: 1, buffs: { ...buffs, npSuperEffectiveCorrection: 150 } }).baseDamage).toBe(0);
+      attributeAffinity: 1, buffs: { ...buffs, npSuperEffectiveCorrection: 150 } }).baseDamage).toBe(1035);
   });
 
   it('calculates NP gain with first Arts bonus and overkill', () => {
@@ -64,7 +65,7 @@ describe('calc functions', () => {
       buffs: { atk: 0, card: 1, cardPower: 0, cardIfCritical: 100, noblePhantasm: 0,
         critical: 0, special: 0, specialDef: 0, npValueUp: 0, npSuperEffectiveCorrection: 0,
         damagePlus: 25 } });
-    expect(extra.baseDamage).toBe(1207.5);
+    expect(extra.baseDamage).toBe(2012.5);
     expect(extra.constantDamage).toBe(25);
     expect(extra.damageCoefficient).toBe(3.5);
 
@@ -75,7 +76,7 @@ describe('calc functions', () => {
         critical: 0.5, special: 0, specialDef: 0, npValueUp: 0,
         npSuperEffectiveCorrection: 0, damagePlus: 0 } });
     expect(critical.damageCoefficient).toBe(2);
-    expect(critical.baseDamage).toBe(1173);
+    expect(critical.baseDamage).toBe(2001);
   });
 
   it('clamps defensive and attack buffs and applies NP correction', () => {
@@ -105,12 +106,12 @@ describe('calculateDamages', () => {
       }]
     });
     expect(result).toEqual([{
-      baseDamages: [115, 115, 115, 230], constantDamages: [0, 0, 0, 0],
+      baseDamages: [460, 391, 372.59999999999997, 690], constantDamages: [0, 0, 0, 0],
       nps: [10, 55, 30, 20], minStars: [0, 0, 2, 1], maxStars: [1, 1, 3, 2],
       minStarRates: [40, 30, 210, 130], maxStarRates: [70, 60, 240, 160], passRate: 100,
       atkBuffs: [0, 0, 0, 0], cardBuffs: [0, 0, 0, 0], npOrCrBuffs: [0, 0, 0, 0],
-      spBuffs: [0, 0, 0, 0], damage90: [103, 103, 103, 207], damage100: [115, 115, 115, 230],
-      damage110: [126, 126, 126, 252], selectedCards: ['buster', 'arts', 'quick', 'EX'], targetDamage: 0
+      spBuffs: [0, 0, 0, 0], damage90: [414, 351, 335, 621], damage100: [460, 391, 372, 690],
+      damage110: [505, 429, 409, 758], selectedCards: ['buster', 'arts', 'quick', 'EX'], targetDamage: 0
     }]);
   });
 
@@ -137,11 +138,11 @@ describe('calculateDamages', () => {
       }]
     });
     expect(result[0]).toMatchObject({
-      baseDamages: [0, 0, 115, 230],
+      baseDamages: [0, 0, 372.59999999999997, 690],
       nps: [10, 0, 30, 20],
       minStars: [0, 0, 2, 1],
       maxStars: [1, 0, 3, 2],
-      damage100: [0, 0, 115, 230]
+      damage100: [0, 0, 372, 690]
     });
   });
 
@@ -159,8 +160,39 @@ describe('calculateDamages', () => {
       starRate: 10, hitCountN: 1, hitCountB: 1, hitCountA: 1, hitCountQ: 1, hitCountEX: 1,
       startingBuffs: [], turns });
     expect(result[0]!.atkBuffs[0]).toBe(100);
-    expect(result[0]!.damage100[0]).toBe(280);
+    expect(result[0]!.damage100[0]).toBe(970);
     expect(result[1]!.atkBuffs[0]).toBe(0);
-    expect(result[1]!.damage100[0]).toBe(115);
+    expect(result[1]!.damage100[0]).toBe(460);
+  });
+
+  it('matches master for the supplied four-turn input JSON', () => {
+    const form = JSON.parse(
+      readFileSync(new URL('./__fixtures__/damage-input-20261217193517.json', import.meta.url), 'utf8')
+    );
+    const result = calculateDamages({
+      servantClass: form.servantClass,
+      servantAttribute: form.servantAttribute,
+      atk: form.servantAtk + form.craftEssenceAtk,
+      npColor: form.npColor,
+      npValue: form.npValue ?? 0,
+      footprintB: form.footprintB ?? 0,
+      footprintA: form.footprintA ?? 0,
+      footprintQ: form.footprintQ ?? 0,
+      npGain: form.npGain ?? 0,
+      starRate: form.starRate ?? 0,
+      hitCountN: form.hitCountN ?? 0,
+      hitCountB: form.hitCountB ?? 0,
+      hitCountA: form.hitCountA ?? 0,
+      hitCountQ: form.hitCountQ ?? 0,
+      hitCountEX: form.hitCountEX ?? 0,
+      startingBuffs: form.startingBuffs.map(convertBuffForCalc),
+      turns: form.turns.map(convertTurnForCalc)
+    });
+    expect(result.map(({ baseDamages, damage100, passRate }) => ({ baseDamages, damage100, passRate }))).toEqual([
+      { baseDamages: [0, 451603.9656253125, 245898.97031700003, 0], damage100: [0, 451603, 245898, 0], passRate: 38.51 },
+      { baseDamages: [502854.36818203126, 262629.1743075, 0, 0], damage100: [502854, 262629, 0, 0], passRate: 0 },
+      { baseDamages: [643953.8028360937, 150550.38998999997, 175642.121655, 22526.697375], damage100: [643953, 150550, 175642, 22526], passRate: 56.05 },
+      { baseDamages: [164453.554951875, 45293.792543999996, 52842.757968, 13862.583], damage100: [164453, 45293, 52842, 13862], passRate: 0 }
+    ]);
   });
 });
