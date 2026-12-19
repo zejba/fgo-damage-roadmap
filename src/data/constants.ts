@@ -28,9 +28,3 @@ export const BUFF_AMOUNT_LIMITS = {
   npOrCrBuff: 500,
   spBuff: 1000
 } as const;
-
-export const FIRST_BONUS_BUSTER_DAMAGE = 0.5;
-
-export const FIRST_BONUS_ARTS_NP = 1;
-
-export const FIRST_BONUS_QUICK_STAR = 0.2;
