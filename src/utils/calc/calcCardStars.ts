@@ -1,15 +1,14 @@
 import { FIRST_BONUS_QUICK_STAR } from '../../data/constants';
-import { CardColor, CardType } from '../../data/types';
+import { Card, CardColor } from '../../data/types';
 
-interface CardStarCalculationInput {
+export interface CardStarCalculationInput {
   selectedColors: [CardColor, CardColor, CardColor];
   cardIndex: number;
-  cardType: CardType;
+  card: Card;
   isCritical: boolean;
   overKillCount: number;
-  npColor: CardColor;
   cardBuff: number;
-  cardCriticalBuff: number;
+  cardIfCriticalBuff: number;
   starRate: number;
   dsr: number;
   starGetBuff: number;
@@ -24,8 +23,9 @@ interface StarCalculationResult {
 }
 
 export function calcCardStars(input: CardStarCalculationInput): StarCalculationResult {
-  const fixedIsCritical = input.cardType !== 'extra' && input.cardType !== 'noblePhantasm' && input.isCritical;
-  const cardBuff = Math.max(input.cardBuff + (fixedIsCritical ? input.cardCriticalBuff : 0), -1);
+  const fixedIsCritical =
+    input.card.category !== 'extra' && input.card.category !== 'noblePhantasm' && input.isCritical;
+  const cardBuff = Math.max(input.cardBuff + (fixedIsCritical ? input.cardIfCriticalBuff : 0), -1);
   const isMighty =
     input.selectedColors[0] !== input.selectedColors[1] &&
     input.selectedColors[1] !== input.selectedColors[2] &&
@@ -33,10 +33,10 @@ export function calcCardStars(input: CardStarCalculationInput): StarCalculationR
 
   const firstBonusQ = isMighty || input.selectedColors[0] === 'quick' ? FIRST_BONUS_QUICK_STAR : 0;
 
-  const firstBonus = input.cardType === 'noblePhantasm' ? 0 : firstBonusQ;
+  const firstBonus = input.card.category === 'noblePhantasm' ? 0 : firstBonusQ;
   return starGetCalc(
     input.starRate / 100,
-    getStarCorrectionValue(input.cardType, input.npColor, input.cardIndex + 1),
+    getStarCorrectionValue(input.card, input.cardIndex + 1),
     cardBuff,
     firstBonus,
     input.dsr / 100,
@@ -94,22 +94,22 @@ function starGetCalc(
   return result;
 }
 
-function getStarCorrectionValue(type: CardType, npColor: CardColor, nth: number) {
-  if (type === 'extra') {
+function getStarCorrectionValue(card: Card, nth: number) {
+  if (card.category === 'extra') {
     return 1;
   }
-  if (type === 'noblePhantasm') {
-    if (npColor === 'buster') {
+  if (card.category === 'noblePhantasm') {
+    if (card.color === 'buster') {
       return 0.1;
     }
-    if (npColor === 'quick') {
+    if (card.color === 'quick') {
       return 0.8;
     }
   }
-  if (type === 'buster') {
+  if (card.category === 'normal' && card.color === 'buster') {
     return 0.05 + nth * 0.05;
   }
-  if (type === 'quick') {
+  if (card.category === 'normal' && card.color === 'quick') {
     return 0.3 + nth * 0.5;
   }
   return 0;

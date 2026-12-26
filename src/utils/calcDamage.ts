@@ -1,6 +1,7 @@
 import type {
   Buff,
   BuffType,
+  Card,
   CardColor,
   CardType,
   DamageJudgement,
@@ -256,12 +257,18 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
       turnInput.card3,
       turnInput.card4
     ].entries()) {
+      const card: Card =
+        cardInput.params.type === 'noblePhantasm'
+          ? { category: 'noblePhantasm', color: npColor }
+          : cardInput.params.type === 'extra'
+            ? { category: 'extra', color: 'extra' }
+            : { category: 'normal', color: cardInput.params.type };
       pushBuffs(simulatedBuffs, cardInput.buffs);
       const { damageJudgement, isCritical, type: cardType } = cardInput.params;
       if (damageJudgement === 'nothing') {
         continue;
       }
-      const fixedIsCritical = cardType !== 'extra' && cardType !== 'noblePhantasm' && isCritical;
+      const fixedIsCritical = card.category === 'normal' && isCritical;
 
       const cardColor = cardType === 'noblePhantasm' ? npColor : cardType;
       const hitCount = hitCounts[cardType];
@@ -298,9 +305,8 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
         const cardDamage = calcCardDamage({
           selectedColors: selectedCardColors,
           cardIndex,
-          cardType: cardInput.params.type,
+          card,
           isCritical: fixedIsCritical,
-          npColor,
           npValue,
           correctedAtk,
           classAffinity: turnInput.params.classAffinity,
@@ -340,11 +346,10 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
         overKillCount: cardInput.params.overKillCount,
         selectedColors: selectedCardColors,
         cardIndex,
-        cardType: cardInput.params.type,
+        card,
         isCritical: fixedIsCritical,
-        npColor,
         cardBuff,
-        cardCriticalBuff,
+        cardIfCriticalBuff: cardCriticalBuff,
         starRate,
         dsr: turnInput.params.dsr,
         starGetBuff,

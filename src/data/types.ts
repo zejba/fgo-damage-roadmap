@@ -98,6 +98,20 @@ export type CardCategory = 'normal' | 'noblePhantasm' | 'extra';
 
 export type CardInitial = 'B' | 'A' | 'Q' | 'N' | 'EX';
 
+export type Card =
+  | {
+      category: 'normal';
+      color: CardColor;
+    }
+  | {
+      category: 'noblePhantasm';
+      color: CardColor;
+    }
+  | {
+      category: 'extra';
+      color: 'extra';
+    };
+
 export interface DamageCalcFormValue {
   title: string;
   servantClass: ServantClass;

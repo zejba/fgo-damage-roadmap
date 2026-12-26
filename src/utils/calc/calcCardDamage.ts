@@ -6,9 +6,9 @@ import {
   CARD_CORRECTION_VALUES,
   SELECT_ORDER_COEFFICIENT
 } from '../../data/constants';
-import { CardColor, CardType, CardCategory } from '../../data/types';
+import { CardColor, Card, CardCategory } from '../../data/types';
 
-interface CardDamageBuffs {
+export interface CardDamageBuffs {
   atk: number;
   card: number;
   cardPower: number;
@@ -25,12 +25,11 @@ interface CardDamageBuffs {
   damagePlus: number;
 }
 
-interface CardDamageCalculationInput {
+export interface CardDamageCalculationInput {
   selectedColors: [CardColor, CardColor, CardColor];
   cardIndex: number;
-  cardType: CardType;
   isCritical: boolean;
-  npColor: CardColor;
+  card: Card;
   npValue: number;
   correctedAtk: number;
   classAffinity: number;
@@ -38,7 +37,7 @@ interface CardDamageCalculationInput {
   buffs: CardDamageBuffs;
 }
 
-interface CardDamageCalculationResult {
+export interface CardDamageCalculationResult {
   baseDamage: number;
   constantDamage: number;
   damageCoefficient: number;
@@ -47,10 +46,10 @@ interface CardDamageCalculationResult {
 }
 
 export function calcCardDamage(input: CardDamageCalculationInput): CardDamageCalculationResult {
-  const { cardType, buffs } = input;
+  const { card, buffs } = input;
   const cardCategory: CardCategory =
-    cardType === 'noblePhantasm' ? 'noblePhantasm' : cardType === 'extra' ? 'extra' : 'normal';
-  const fixedIsCritical = cardType !== 'extra' && cardType !== 'noblePhantasm' && input.isCritical;
+    card.category === 'noblePhantasm' ? 'noblePhantasm' : card.category === 'extra' ? 'extra' : 'normal';
+  const fixedIsCritical = card.category !== 'extra' && card.category !== 'noblePhantasm' && input.isCritical;
 
   const isMighty =
     input.selectedColors[0] !== input.selectedColors[1] &&
@@ -74,8 +73,9 @@ export function calcCardDamage(input: CardDamageCalculationInput): CardDamageCal
     damageCoefficient = CRITICAL_DAMAGE_COEFFICIENT;
   }
 
-  const cardCorrectionValue = getCardCorrectionValue(cardType, input.npColor, input.cardIndex + 1);
+  const cardCorrectionValue = getCardCorrectionValue(card, input.cardIndex + 1);
   const totalCardBuff = Math.max(buffs.card + buffs.cardPower + (fixedIsCritical ? buffs.cardIfCritical : 0), -1);
+
   const constantDamage =
     buffs.damagePlus +
     (cardCategory === 'normal' && isBusterChain ? BUSTER_CHAIN_CONSTANT_DAMAGE_COEFFICIENT * input.correctedAtk : 0);
@@ -128,9 +128,9 @@ function calcBase(
   return result;
 }
 
-function getCardCorrectionValue(type: CardType, npColor: CardColor, nth: number) {
+function getCardCorrectionValue(card: Card, nth: number) {
   return (
-    CARD_CORRECTION_VALUES[type === 'noblePhantasm' ? npColor : type] *
-    (type === 'noblePhantasm' ? 1 : 1 + (nth - 1) * SELECT_ORDER_COEFFICIENT)
+    CARD_CORRECTION_VALUES[card.color] *
+    (card.category === 'noblePhantasm' ? 1 : 1 + (nth - 1) * SELECT_ORDER_COEFFICIENT)
   );
 }
