@@ -1,9 +1,10 @@
 import { FIRST_BONUS_QUICK_STAR } from '../../data/constants';
 import { Card, CardColor } from '../../data/types';
+import { f32 } from './float32bit';
 
 export interface CardStarCalculationInput {
   selectedColors: [CardColor, CardColor, CardColor];
-  cardIndex: number;
+  nth: number;
   card: Card;
   isCritical: boolean;
   overKillCount: number;
@@ -23,94 +24,112 @@ interface StarCalculationResult {
 }
 
 export function calcCardStars(input: CardStarCalculationInput): StarCalculationResult {
-  const fixedIsCritical =
-    input.card.category !== 'extra' && input.card.category !== 'noblePhantasm' && input.isCritical;
-  const cardBuff = Math.max(input.cardBuff + (fixedIsCritical ? input.cardIfCriticalBuff : 0), -1);
+  const isCrit = input.card.category === 'normal' && input.isCritical;
+  const isNP = input.card.category === 'noblePhantasm';
+
+  const baseStarRate = f32(input.starRate / 1000);
+
   const isMighty =
     input.selectedColors[0] !== input.selectedColors[1] &&
     input.selectedColors[1] !== input.selectedColors[2] &&
     input.selectedColors[0] !== input.selectedColors[2];
+  const isQuickFirst = input.selectedColors[0] === 'quick';
+  const firstCardBonus = !isNP && (isMighty || isQuickFirst) ? f32(FIRST_BONUS_QUICK_STAR / 1000) : 0;
 
-  const firstBonusQ = isMighty || input.selectedColors[0] === 'quick' ? FIRST_BONUS_QUICK_STAR : 0;
+  const cardStarValue = f32(getStarCorrectionValue(input.card, input.nth) / 1000);
+  const cardMod = f32((input.cardBuff + (isCrit ? input.cardIfCriticalBuff : 0)) / 1000);
+  const serverRate = f32(input.dsr / 1000);
+  const starDropMod = f32(input.starGetBuff / 1000);
+  const enemyStarDropMod = 0;
+  const criticalModifier = isCrit ? f32(200 / 1000) : 0;
 
-  const firstBonus = input.card.category === 'noblePhantasm' ? 0 : firstBonusQ;
-  return starGetCalc(
-    input.starRate / 100,
-    getStarCorrectionValue(input.card, input.cardIndex + 1),
-    cardBuff,
-    firstBonus,
-    input.dsr / 100,
-    input.starGetBuff,
-    fixedIsCritical,
-    input.hitCount,
-    input.overKillCount
-  );
+  const dropChancePerHit = calcCore({
+    baseStarRate,
+    firstCardBonus,
+    cardStarValue,
+    cardMod,
+    serverRate,
+    starDropMod,
+    enemyStarDropMod,
+    criticalModifier
+  });
+
+  const overKillCount = Math.min(input.overKillCount, input.hitCount);
+  const overKillRate = Math.floor(Math.max(Math.min(f32(dropChancePerHit + f32(300 / 1000)), 3), 0) * 10000);
+  const noOverkillRate = Math.floor(Math.max(Math.min(dropChancePerHit, 3), 0) * 10000);
+  const overKillStarCount = calcCount(overKillRate);
+  const noOverkillStarCount = calcCount(noOverkillRate);
+  const min = overKillStarCount.min * overKillCount + noOverkillStarCount.min * (input.hitCount - overKillCount);
+  const max = overKillStarCount.max * overKillCount + noOverkillStarCount.max * (input.hitCount - overKillCount);
+
+  return {
+    min,
+    max,
+    overKillRate,
+    noOverkillRate
+  };
 }
 
-//スター計算
-function starGetCalc(
-  starRate: number,
-  cardStarCorr: number,
-  cardbuff: number,
-  fb: number,
-  dsr: number,
-  stargetbuff: number,
-  isCr: boolean,
-  hit: number,
-  ovk: number
-): StarCalculationResult {
-  const fixedOvk = ovk > hit ? hit : ovk;
-  let sr = starRate + cardStarCorr * (1 + cardbuff) + fb + dsr + stargetbuff + (isCr ? 0.2 : 0);
-  const result: StarCalculationResult = {
-    min: 0,
-    max: 0,
-    noOverkillRate: 0,
-    overKillRate: 0
-  };
-  //発生率
-  // オバキル0
-  result.noOverkillRate = Math.min(sr, 3);
-  // オバキル全部
-  result.overKillRate = Math.min(sr + 0.3, 3);
-
-  sr = result.overKillRate;
-  for (let i = 1; i <= hit; i++) {
-    if (i === fixedOvk + 1) {
-      sr = result.noOverkillRate;
-    }
-    sr = Math.max(sr, 0);
-    if (sr >= 3) {
-      result.min += 3;
-    } else {
-      result.min += Math.floor(sr);
-      if (sr % 1 !== 0) {
-        result.max += 1;
-      }
-    }
-  }
-  result.max += result.min;
-  result.noOverkillRate = Math.floor(Math.max(result.noOverkillRate, 0) * 1000) / 10;
-  result.overKillRate = Math.floor(Math.max(result.overKillRate, 0) * 1000) / 10;
-  return result;
+function calcCount(dropChance: number): { min: number; max: number } {
+  const base = dropChance === 30000 ? 3 : dropChance >= 20001 ? 2 : dropChance >= 10001 ? 1 : 0;
+  const random = dropChance === 30000 || dropChance === 20000 || dropChance === 10000 || dropChance === 0 ? 0 : 1;
+  return { min: base, max: base + random };
 }
 
 function getStarCorrectionValue(card: Card, nth: number) {
   if (card.category === 'extra') {
-    return 1;
+    return 1000;
   }
   if (card.category === 'noblePhantasm') {
     if (card.color === 'buster') {
-      return 0.1;
+      return 100;
     }
     if (card.color === 'quick') {
-      return 0.8;
+      return 800;
     }
   }
   if (card.category === 'normal' && card.color === 'buster') {
-    return 0.05 + nth * 0.05;
+    const value = [100, 150, 200][nth - 1];
+    if (value === undefined) {
+      throw new Error('Invalid nth value for buster normal card');
+    }
+    return value;
   }
   if (card.category === 'normal' && card.color === 'quick') {
-    return 0.3 + nth * 0.5;
+    const value = [800, 1300, 1800][nth - 1];
+    if (value === undefined) {
+      throw new Error('Invalid nth value for quick normal card');
+    }
+    return value;
   }
   return 0;
+}
+
+function calcCore({
+  baseStarRate,
+  firstCardBonus,
+  cardStarValue,
+  cardMod,
+  serverRate,
+  starDropMod,
+  enemyStarDropMod,
+  criticalModifier
+}: {
+  baseStarRate: number;
+  firstCardBonus: number;
+  cardStarValue: number;
+  cardMod: number;
+  serverRate: number;
+  starDropMod: number;
+  enemyStarDropMod: number;
+  criticalModifier: number;
+}) {
+  return f32(
+    f32(
+      f32(
+        f32(f32(f32(baseStarRate + firstCardBonus) + f32(cardStarValue * Math.max(f32(1 + cardMod), 0))) + serverRate) +
+          starDropMod
+      ) + enemyStarDropMod
+    ) + criticalModifier
+  );
 }

@@ -2,11 +2,11 @@ import {
   FIRST_BONUS_BUSTER_DAMAGE,
   EXTRA_DAMAGE_COEFFICIENT,
   CRITICAL_DAMAGE_COEFFICIENT,
-  BUSTER_CHAIN_CONSTANT_DAMAGE_COEFFICIENT,
-  CARD_CORRECTION_VALUES,
-  SELECT_ORDER_COEFFICIENT
+  BUSTER_CHAIN_CONSTANT_DAMAGE_COEFFICIENT
 } from '../../data/constants';
-import { CardColor, Card, CardCategory } from '../../data/types';
+import { CardColor, Card } from '../../data/types';
+import { getClassAtkCorrectionValue } from '../getClassAtkCorrectionValue';
+import { f32 } from './float32bit';
 
 export interface CardDamageBuffs {
   atk: number;
@@ -18,7 +18,11 @@ export interface CardDamageBuffs {
   cardIfCritical: number;
   noblePhantasm: number;
   critical: number;
-  special: number;
+  sp: number;
+  /**
+   * 特殊威力アップ（戴冠戦など）
+   */
+  damageSpecial: number;
   specialDef: number;
   npValueUp: number;
   npSuperEffectiveCorrection: number;
@@ -27,110 +31,209 @@ export interface CardDamageBuffs {
 
 export interface CardDamageCalculationInput {
   selectedColors: [CardColor, CardColor, CardColor];
-  cardIndex: number;
+  nth: number;
+  className: string;
   isCritical: boolean;
   card: Card;
   npValue: number;
-  correctedAtk: number;
+  atk: number;
   classAffinity: number;
   attributeAffinity: number;
   buffs: CardDamageBuffs;
 }
 
 export interface CardDamageCalculationResult {
-  baseDamage: number;
-  constantDamage: number;
-  damageCoefficient: number;
-  cardCorrectionValue: number;
-  totalCardBuff: number;
+  rawBaseDamage: number;
+  rawConstantDamage: number;
+  damageMed: number;
+  damageMin: number;
+  damageMax: number;
 }
 
 export function calcCardDamage(input: CardDamageCalculationInput): CardDamageCalculationResult {
-  const { card, buffs } = input;
-  const cardCategory: CardCategory =
-    card.category === 'noblePhantasm' ? 'noblePhantasm' : card.category === 'extra' ? 'extra' : 'normal';
-  const fixedIsCritical = card.category !== 'extra' && card.category !== 'noblePhantasm' && input.isCritical;
+  const isCrit = input.card.category === 'normal' && input.isCritical;
+  const isNP = input.card.category === 'noblePhantasm';
+  const npDamageMultiplier = isNP ? f32((input.npValue + input.buffs.npValueUp) / 1000) : 1;
 
   const isMighty =
     input.selectedColors[0] !== input.selectedColors[1] &&
     input.selectedColors[1] !== input.selectedColors[2] &&
     input.selectedColors[0] !== input.selectedColors[2];
+  const isBusterFirst = input.selectedColors[0] === 'buster';
+  const isSameColorChain = input.selectedColors.every((color) => color === input.selectedColors[0]);
+  const isBusterChain = isBusterFirst && isSameColorChain;
 
-  const firstBusterBonus = isMighty || input.selectedColors[0] === 'buster' ? FIRST_BONUS_BUSTER_DAMAGE : 0;
+  const firstCardBonus = !isNP && (isMighty || isBusterFirst) ? f32(FIRST_BONUS_BUSTER_DAMAGE / 1000) : 0;
+  const cardDamageValue = f32(getCardDamageValue(input.card, input.nth) / 1000);
+  const cardMod = f32((input.buffs.card + input.buffs.cardPower + (isCrit ? input.buffs.cardIfCritical : 0)) / 1000);
+  const classAtkBonus = f32(getClassAtkCorrectionValue(input.className) / 1000);
+  const triangleModifier = f32(input.classAffinity);
+  const attributeModifier = f32(input.attributeAffinity);
+  const atkMod = f32(input.buffs.atk / 1000);
+  const defMod = 0;
+  const criticalModifier = isCrit ? f32(CRITICAL_DAMAGE_COEFFICIENT / 1000) : 1;
+  const extraCardModifier =
+    input.card.category === 'extra'
+      ? isSameColorChain
+        ? f32(EXTRA_DAMAGE_COEFFICIENT.chain / 1000)
+        : f32(EXTRA_DAMAGE_COEFFICIENT.default / 1000)
+      : 1;
+  const specialDefMod = f32(input.buffs.specialDef / 1000);
+  const powerMod = f32(input.buffs.sp / 1000);
+  const selfDamageMod = 0;
+  const critDamageMod = isCrit ? f32(input.buffs.critical / 1000) : 0;
+  const npDamageMod = isNP ? f32(input.buffs.noblePhantasm / 1000) : 0;
+  const damageSpecialMod = f32(input.buffs.damageSpecial / 1000);
+  const superEffectiveModifier = isNP ? f32(input.buffs.npSuperEffectiveCorrection / 1000) : 1;
+  const dmgPlusAdd = input.buffs.damagePlus;
+  const selfDmgCutAdd = 0;
+  const busterChainMod =
+    input.card.category === 'normal' && isBusterChain ? f32(BUSTER_CHAIN_CONSTANT_DAMAGE_COEFFICIENT / 1000) : 0;
 
-  const isChain = input.selectedColors.every((color) => color === input.selectedColors[0]);
-  const isBusterChain = input.selectedColors.every((color) => color === 'buster');
+  return calcCore({
+    servantAtk: input.atk,
+    npDamageMultiplier,
+    firstCardBonus,
+    cardDamageValue,
+    cardMod,
+    classAtkBonus,
+    triangleModifier,
+    attributeModifier,
+    atkMod,
+    defMod,
+    criticalModifier,
+    extraCardModifier,
+    specialDefMod,
+    powerMod,
+    selfDamageMod,
+    critDamageMod,
+    npDamageMod,
+    damageSpecialMod,
+    superEffectiveModifier,
+    dmgPlusAdd,
+    selfDmgCutAdd,
+    busterChainMod
+  });
+}
 
-  let damageCoefficient = 1;
-  if (cardCategory === 'noblePhantasm') {
-    damageCoefficient = (input.npValue + buffs.npValueUp) / 100;
-    if (buffs.npSuperEffectiveCorrection !== 0) {
-      damageCoefficient *= buffs.npSuperEffectiveCorrection / 100;
-    }
-  } else if (cardCategory === 'extra') {
-    damageCoefficient = isChain ? EXTRA_DAMAGE_COEFFICIENT.chain : EXTRA_DAMAGE_COEFFICIENT.default;
-  } else if (fixedIsCritical) {
-    damageCoefficient = CRITICAL_DAMAGE_COEFFICIENT;
+function getCardDamageValue(card: Card, nth: number) {
+  if (card.category === 'extra') {
+    return 1000;
   }
-
-  const cardCorrectionValue = getCardCorrectionValue(card, input.cardIndex + 1);
-  const totalCardBuff = Math.max(buffs.card + buffs.cardPower + (fixedIsCritical ? buffs.cardIfCritical : 0), -1);
-
-  const constantDamage =
-    buffs.damagePlus +
-    (cardCategory === 'normal' && isBusterChain ? BUSTER_CHAIN_CONSTANT_DAMAGE_COEFFICIENT * input.correctedAtk : 0);
-
-  return {
-    baseDamage: calcBase(
-      input.correctedAtk,
-      damageCoefficient,
-      cardCorrectionValue,
-      totalCardBuff,
-      cardCategory === 'noblePhantasm' ? 0 : firstBusterBonus,
-      input.classAffinity,
-      input.attributeAffinity,
-      buffs.atk,
-      cardCategory === 'noblePhantasm' ? buffs.noblePhantasm : fixedIsCritical ? buffs.critical : 0,
-      buffs.special,
-      buffs.specialDef
-    ),
-    constantDamage,
-    damageCoefficient,
-    cardCorrectionValue,
-    totalCardBuff
-  };
+  if (card.category === 'noblePhantasm') {
+    if (card.color === 'buster') {
+      return 1500;
+    }
+    if (card.color === 'quick') {
+      return 800;
+    }
+    if (card.color === 'arts') {
+      return 1000;
+    }
+  }
+  if (card.color === 'buster') {
+    const value = [1500, 1800, 2100][nth - 1];
+    if (value === undefined) {
+      throw new Error('Invalid nth value for buster normal card');
+    }
+    return value;
+  }
+  if (card.color === 'quick') {
+    const value = [800, 960, 1120][nth - 1];
+    if (value === undefined) {
+      throw new Error('Invalid nth value for quick normal card');
+    }
+    return value;
+  }
+  if (card.color === 'arts') {
+    const value = [1000, 1200, 1400][nth - 1];
+    if (value === undefined) {
+      throw new Error('Invalid nth value for arts normal card');
+    }
+    return value;
+  }
+  throw new Error('Invalid card color or category');
 }
 
-// damageCoefficient は宝具なら倍率(特攻込み)、通常攻撃なら1、クリティカルなら2、EXなら2or3.5
-function calcBase(
-  atk: number,
-  damageCoefficient: number,
-  cardCorrectionValue: number,
-  cardBuff: number,
-  firstBusterBonus: number,
-  classAffinity: number,
-  attributeAffinity: number,
-  atkBuff: number,
-  npOrCriticalBuff: number,
-  specialBuff: number,
-  specialDef: number
-) {
-  const result =
-    atk *
-    0.23 *
-    damageCoefficient *
-    (cardCorrectionValue * (1 + cardBuff) + firstBusterBonus) *
-    classAffinity *
-    attributeAffinity *
-    (1 + atkBuff) *
-    (1 + npOrCriticalBuff + specialBuff) *
-    (1 - specialDef);
-  return result;
-}
-
-function getCardCorrectionValue(card: Card, nth: number) {
-  return (
-    CARD_CORRECTION_VALUES[card.color] *
-    (card.category === 'noblePhantasm' ? 1 : 1 + (nth - 1) * SELECT_ORDER_COEFFICIENT)
+function calcCore({
+  servantAtk,
+  npDamageMultiplier,
+  firstCardBonus,
+  cardDamageValue,
+  cardMod,
+  classAtkBonus,
+  triangleModifier,
+  attributeModifier,
+  atkMod,
+  defMod,
+  criticalModifier,
+  extraCardModifier,
+  specialDefMod,
+  powerMod,
+  selfDamageMod,
+  critDamageMod,
+  npDamageMod,
+  damageSpecialMod,
+  superEffectiveModifier,
+  dmgPlusAdd,
+  selfDmgCutAdd,
+  busterChainMod
+}: {
+  servantAtk: number;
+  npDamageMultiplier: number;
+  firstCardBonus: number;
+  cardDamageValue: number;
+  cardMod: number;
+  classAtkBonus: number;
+  triangleModifier: number;
+  attributeModifier: number;
+  atkMod: number;
+  defMod: number;
+  criticalModifier: number;
+  extraCardModifier: number;
+  specialDefMod: number;
+  powerMod: number;
+  selfDamageMod: number;
+  critDamageMod: number;
+  npDamageMod: number;
+  damageSpecialMod: number;
+  superEffectiveModifier: number;
+  dmgPlusAdd: number;
+  selfDmgCutAdd: number;
+  busterChainMod: number;
+}): CardDamageCalculationResult {
+  const baseDamage = f32(
+    f32(
+      f32(
+        f32(
+          f32(
+            f32(
+              f32(
+                f32(
+                  f32(
+                    f32(
+                      f32(
+                        f32(
+                          f32(servantAtk * npDamageMultiplier) *
+                            f32(firstCardBonus + f32(cardDamageValue * Math.max(f32(1 + cardMod), 0)))
+                        ) * classAtkBonus
+                      ) * triangleModifier
+                    ) * attributeModifier
+                  ) * f32(0.23)
+                ) * Math.max(f32(f32(1 + atkMod) - defMod), 0)
+              ) * criticalModifier
+            ) * extraCardModifier
+          ) * Math.max(f32(1 - specialDefMod), 0)
+        ) * Math.max(f32(f32(f32(f32(1 + powerMod) + selfDamageMod) + critDamageMod) + npDamageMod), 0.001)
+      ) * Math.max(f32(1 + damageSpecialMod), 0.001)
+    ) * f32(1 + f32(superEffectiveModifier - 1))
   );
+  const constantDamage = f32(f32(dmgPlusAdd + selfDmgCutAdd) + f32(servantAtk * busterChainMod));
+  return {
+    rawBaseDamage: baseDamage,
+    rawConstantDamage: constantDamage,
+    damageMed: Math.floor(Math.max(f32(baseDamage + constantDamage), 0)),
+    damageMin: Math.floor(Math.max(f32(f32(baseDamage * 0.9) + constantDamage), 0)),
+    damageMax: Math.floor(Math.max(f32(f32(baseDamage * 1.099) + constantDamage), 0))
+  };
 }

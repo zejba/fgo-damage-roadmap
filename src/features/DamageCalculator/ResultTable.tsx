@@ -72,9 +72,9 @@ function buildTableData(
   return result.flatMap((turnResult, turnIndex) => {
     const {
       selectedCards,
-      damage90,
-      damage100,
-      damage110,
+      damageMins,
+      damageMeds,
+      damageMaxes,
       passRate,
       targetDamage,
       nps,
@@ -83,9 +83,9 @@ function buildTableData(
       minStarRates,
       maxStarRates
     } = turnResult;
-    const damage90Sum = damage90.reduce((a, b) => a + b, 0);
-    const damage100Sum = damage100.reduce((a, b) => a + b, 0);
-    const damage110Sum = damage110.reduce((a, b) => a + b, 0);
+    const damage90Sum = damageMins.reduce((a, b) => a + b, 0);
+    const damage100Sum = damageMeds.reduce((a, b) => a + b, 0);
+    const damage110Sum = damageMaxes.reduce((a, b) => a + b, 0);
     const totalNp = Math.round(nps.reduce((a, b) => a + b * 100, 0)) / 100;
     const totalMinStar = minStars.reduce((a, b) => a + b, 0);
     const totalMaxStar = maxStars.reduce((a, b) => a + b, 0);
@@ -122,28 +122,28 @@ function buildTableData(
       {
         turn: null,
         turnRowSpan: 0,
-        first: damage90[0].toLocaleString(),
+        first: damageMins[0].toLocaleString(),
         firstBuffs: {
           atkBuff: atkBuffs[0] ?? 0,
           cardBuff: cardBuffs[0] ?? 0,
           npOrCrBuff: npOrCrBuffs[0] ?? 0,
           spBuff: spBuffs[0] ?? 0
         },
-        second: damage90[1].toLocaleString(),
+        second: damageMins[1].toLocaleString(),
         secondBuffs: {
           atkBuff: atkBuffs[1] ?? 0,
           cardBuff: cardBuffs[1] ?? 0,
           npOrCrBuff: npOrCrBuffs[1] ?? 0,
           spBuff: spBuffs[1] ?? 0
         },
-        third: damage90[2].toLocaleString(),
+        third: damageMins[2].toLocaleString(),
         thirdBuffs: {
           atkBuff: atkBuffs[2] ?? 0,
           cardBuff: cardBuffs[2] ?? 0,
           npOrCrBuff: npOrCrBuffs[2] ?? 0,
           spBuff: spBuffs[2] ?? 0
         },
-        ex: damage90[3].toLocaleString(),
+        ex: damageMins[3].toLocaleString(),
         exBuffs: { atkBuff: atkBuffs[3] ?? 0, cardBuff: cardBuffs[3] ?? 0, spBuff: spBuffs[3] ?? 0 },
         total: damage90Sum.toLocaleString(),
         targetDamage: targetDamage.toLocaleString(),
@@ -155,28 +155,28 @@ function buildTableData(
       {
         turn: null,
         turnRowSpan: 0,
-        first: damage100[0].toLocaleString(),
+        first: damageMeds[0].toLocaleString(),
         firstBuffs: {
           atkBuff: atkBuffs[0] ?? 0,
           cardBuff: cardBuffs[0] ?? 0,
           npOrCrBuff: npOrCrBuffs[0] ?? 0,
           spBuff: spBuffs[0] ?? 0
         },
-        second: damage100[1].toLocaleString(),
+        second: damageMeds[1].toLocaleString(),
         secondBuffs: {
           atkBuff: atkBuffs[1] ?? 0,
           cardBuff: cardBuffs[1] ?? 0,
           npOrCrBuff: npOrCrBuffs[1] ?? 0,
           spBuff: spBuffs[1] ?? 0
         },
-        third: damage100[2].toLocaleString(),
+        third: damageMeds[2].toLocaleString(),
         thirdBuffs: {
           atkBuff: atkBuffs[2] ?? 0,
           cardBuff: cardBuffs[2] ?? 0,
           npOrCrBuff: npOrCrBuffs[2] ?? 0,
           spBuff: spBuffs[2] ?? 0
         },
-        ex: damage100[3].toLocaleString(),
+        ex: damageMeds[3].toLocaleString(),
         exBuffs: { atkBuff: atkBuffs[3] ?? 0, cardBuff: cardBuffs[3] ?? 0, spBuff: spBuffs[3] ?? 0 },
         total: damage100Sum.toLocaleString(),
         targetDamage: null,
@@ -188,28 +188,28 @@ function buildTableData(
       {
         turn: null,
         turnRowSpan: 0,
-        first: damage110[0].toLocaleString(),
+        first: damageMaxes[0].toLocaleString(),
         firstBuffs: {
           atkBuff: atkBuffs[0] ?? 0,
           cardBuff: cardBuffs[0] ?? 0,
           npOrCrBuff: npOrCrBuffs[0] ?? 0,
           spBuff: spBuffs[0] ?? 0
         },
-        second: damage110[1].toLocaleString(),
+        second: damageMaxes[1].toLocaleString(),
         secondBuffs: {
           atkBuff: atkBuffs[1] ?? 0,
           cardBuff: cardBuffs[1] ?? 0,
           npOrCrBuff: npOrCrBuffs[1] ?? 0,
           spBuff: spBuffs[1] ?? 0
         },
-        third: damage110[2].toLocaleString(),
+        third: damageMaxes[2].toLocaleString(),
         thirdBuffs: {
           atkBuff: atkBuffs[2] ?? 0,
           cardBuff: cardBuffs[2] ?? 0,
           npOrCrBuff: npOrCrBuffs[2] ?? 0,
           spBuff: spBuffs[2] ?? 0
         },
-        ex: damage110[3].toLocaleString(),
+        ex: damageMaxes[3].toLocaleString(),
         exBuffs: { atkBuff: atkBuffs[3] ?? 0, cardBuff: cardBuffs[3] ?? 0, spBuff: spBuffs[3] ?? 0 },
         total: damage110Sum.toLocaleString(),
         targetDamage: null,

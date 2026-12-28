@@ -4,7 +4,7 @@ import { calcCardStars } from '../calc/calcCardStars';
 import { getSelectedCardColors } from '../getSelectedCardColors';
 import { CardPerformance } from './types';
 
-interface SuggestCardOrdersForRngIdentificationInput {
+export interface SuggestCardOrdersForRngIdentificationInput {
   cards: CardPerformance[];
   extraCards: (CardPerformance & {
     oneselfCardIds: string[];
@@ -12,11 +12,11 @@ interface SuggestCardOrdersForRngIdentificationInput {
   targetHp: number;
 }
 
-interface CardOrderForRngIdentification {
+export interface CardOrderForRngIdentification {
   cards: {
     id: string;
     /**
-     * カードのダメージ乱数の取りうる位置
+     * カードのダメージ乱数の取りうる位置（1始まり）
      */
     damageRngIndexCandidates: number[];
   }[];
@@ -29,7 +29,7 @@ interface CardOrderForRngIdentification {
 export function suggestCardOrdersForRngIdentification(
   input: SuggestCardOrdersForRngIdentificationInput
 ): CardOrderForRngIdentification[] {
-  // selectableCards から 3 枚 順列
+  // selectableCards から最大 3 枚 順列
   // 発動し得る extra があれば、有無それぞれ
   const cardPermutations: CardPerformance[][] = [];
   for (let i = 0; i < input.cards.length; i++) {
@@ -58,7 +58,7 @@ export function suggestCardOrdersForRngIdentification(
     for (const [cardIndex, cardInput] of cardPermutation.entries()) {
       const result = calcCardStars({
         selectedColors,
-        cardIndex,
+        nth: cardIndex + 1,
         card: cardInput.card,
         isCritical: cardInput.isCritical,
         overKillCount: 1,
@@ -69,25 +69,25 @@ export function suggestCardOrdersForRngIdentification(
         starGetBuff: cardInput.buffs.starGet,
         hitCount: 1
       });
-      if (result.noOverkillRate > 200) {
+      if (result.noOverkillRate >= 20001) {
         starRngConsumptions.push({
           base: 3,
           increaseOnOverkill: false
         });
-      } else if (result.noOverkillRate > 100) {
+      } else if (result.noOverkillRate >= 10001) {
         starRngConsumptions.push({
           base: 2,
-          increaseOnOverkill: result.overKillRate > 200
+          increaseOnOverkill: result.overKillRate >= 20001
         });
-      } else if (result.noOverkillRate > 0) {
+      } else if (result.noOverkillRate >= 1) {
         starRngConsumptions.push({
           base: 1,
-          increaseOnOverkill: result.overKillRate > 100
+          increaseOnOverkill: result.overKillRate >= 10001
         });
       } else {
         starRngConsumptions.push({
           base: 0,
-          increaseOnOverkill: result.overKillRate > 0
+          increaseOnOverkill: result.overKillRate >= 1
         });
       }
     }
@@ -105,11 +105,12 @@ export function suggestCardOrdersForRngIdentification(
     for (const [cardIndex, cardInput] of cardPermutation.entries()) {
       const damageResult = calcCardDamage({
         selectedColors,
-        cardIndex,
+        nth: cardIndex + 1,
         card: cardInput.card,
         isCritical: cardInput.isCritical,
         npValue: cardInput.npValue,
-        correctedAtk: cardInput.correctedAtk,
+        atk: cardInput.atk,
+        className: cardInput.className,
         classAffinity: cardInput.classAffinity,
         attributeAffinity: cardInput.attributeAffinity,
         buffs: {
@@ -119,16 +120,15 @@ export function suggestCardOrdersForRngIdentification(
           cardIfCritical: cardInput.buffs.cardIfCritical,
           noblePhantasm: cardInput.buffs.noblePhantasm,
           critical: cardInput.buffs.critical,
-          special: cardInput.buffs.special,
+          sp: cardInput.buffs.sp,
+          damageSpecial: cardInput.buffs.damageSpecial,
           specialDef: cardInput.buffs.specialDef,
           npValueUp: cardInput.buffs.npValueUp,
           npSuperEffectiveCorrection: cardInput.buffs.npSuperEffectiveCorrection,
           damagePlus: cardInput.buffs.damagePlus
         }
       });
-      const { baseDamage, constantDamage } = damageResult;
-      const minDamage = Math.max(0, Math.floor(baseDamage * 0.9 + constantDamage));
-      const maxDamage = Math.max(0, Math.floor(baseDamage * 1.099 + constantDamage));
+      const { damageMin, damageMax } = damageResult;
       // 最終ヒット以外:  hit_i    = floor( cardDamage × hitPercent_i / 100 )
       // 最終ヒット    :  hit_last = cardDamage − Σ(それ以前のヒット)
       const hitDamages: { min: number; max: number }[] = [];
@@ -137,8 +137,8 @@ export function suggestCardOrdersForRngIdentification(
           break;
         }
         hitDamages.push({
-          min: Math.floor((minDamage * hitPercent) / 100),
-          max: Math.floor((maxDamage * hitPercent) / 100)
+          min: Math.floor((damageMin * hitPercent) / 100),
+          max: Math.floor((damageMax * hitPercent) / 100)
         });
       }
       const previousHits: { min: number; max: number } = hitDamages.reduce(
@@ -149,14 +149,14 @@ export function suggestCardOrdersForRngIdentification(
         { min: 0, max: 0 }
       );
       hitDamages.push({
-        min: minDamage - previousHits.min,
-        max: maxDamage - previousHits.max
+        min: damageMin - previousHits.min,
+        max: damageMax - previousHits.max
       });
       cardDamages.push({
-        base: damageResult.baseDamage,
-        const: damageResult.constantDamage,
-        min: minDamage,
-        max: maxDamage,
+        base: damageResult.rawBaseDamage,
+        const: damageResult.rawConstantDamage,
+        min: damageMin,
+        max: damageMax,
         hits: hitDamages
       });
     }
@@ -211,9 +211,11 @@ export function suggestCardOrdersForRngIdentification(
         rngIndex += 1;
       }
       // ダメージ判定
-      rngIndex += 1;
-      for (const rngConsumptionCountCandidate of rngConsumptionCountCandidates) {
-        damageRngIndexCandidates.push(rngConsumptionCountCandidate + rngIndex);
+      if (cardInput.hitDistribution.length > 0) {
+        rngIndex += 1;
+        for (const rngConsumptionCountCandidate of rngConsumptionCountCandidates) {
+          damageRngIndexCandidates.push(rngConsumptionCountCandidate + rngIndex);
+        }
       }
       // カード単位の記録はここで確定
       cards.push({

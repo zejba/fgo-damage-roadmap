@@ -7,14 +7,14 @@ import { CardPerformance } from './types';
 interface IdentifyRngInput {
   /** 実際に試したカード順序。extraがある場合は4枚目 */
   cards: (CardPerformance & {
-    actualDamage: number;
+    actualDamage?: number;
   })[];
   targetHp: number;
 }
 
 interface IdentifiedDamageRng {
   cardId: string;
-  /** 0始まりの乱数位置 */
+  /** 1始まりの乱数位置 */
   rngIndex: number;
   /** 実測ダメージと一致する乱数値 */
   rngValue: number;
@@ -33,7 +33,7 @@ export function identifyRng(input: IdentifyRngInput): IdentifyRngResult {
   const starRngConsumptions = input.cards.map((cardInput, cardIndex) => {
     const result = calcCardStars({
       selectedColors,
-      cardIndex,
+      nth: cardIndex + 1,
       card: cardInput.card,
       isCritical: cardInput.isCritical,
       overKillCount: 1,
@@ -45,30 +45,30 @@ export function identifyRng(input: IdentifyRngInput): IdentifyRngResult {
       hitCount: 1
     });
 
-    if (result.noOverkillRate > 200) {
+    if (result.noOverkillRate >= 20001) {
       return {
         base: 3,
         increaseOnOverkill: false
       };
     }
 
-    if (result.noOverkillRate > 100) {
+    if (result.noOverkillRate >= 10001) {
       return {
         base: 2,
-        increaseOnOverkill: result.overKillRate > 200
+        increaseOnOverkill: result.overKillRate >= 20001
       };
     }
 
-    if (result.noOverkillRate > 0) {
+    if (result.noOverkillRate >= 1) {
       return {
         base: 1,
-        increaseOnOverkill: result.overKillRate > 100
+        increaseOnOverkill: result.overKillRate >= 10001
       };
     }
 
     return {
       base: 0,
-      increaseOnOverkill: result.overKillRate > 0
+      increaseOnOverkill: result.overKillRate >= 1
     };
   });
 
@@ -80,7 +80,7 @@ export function identifyRng(input: IdentifyRngInput): IdentifyRngResult {
   const overkillJudgements: ('guaranteed' | 'none')[][] = [];
 
   for (const cardInput of input.cards) {
-    const actualDamage = cardInput.actualDamage;
+    const actualDamage = cardInput.actualDamage ?? 0;
 
     if (cardInput.card.category === 'noblePhantasm') {
       hiddenAccumulatedDamage = 0;
@@ -151,11 +151,12 @@ export function identifyRng(input: IdentifyRngInput): IdentifyRngResult {
     // ダメージ計算
     const damageResult = calcCardDamage({
       selectedColors,
-      cardIndex,
+      nth: cardIndex + 1,
       card: cardInput.card,
       isCritical: cardInput.isCritical,
       npValue: cardInput.npValue,
-      correctedAtk: cardInput.correctedAtk,
+      atk: cardInput.atk,
+      className: cardInput.className,
       classAffinity: cardInput.classAffinity,
       attributeAffinity: cardInput.attributeAffinity,
       buffs: {
@@ -165,7 +166,8 @@ export function identifyRng(input: IdentifyRngInput): IdentifyRngResult {
         cardIfCritical: cardInput.buffs.cardIfCritical,
         noblePhantasm: cardInput.buffs.noblePhantasm,
         critical: cardInput.buffs.critical,
-        special: cardInput.buffs.special,
+        sp: cardInput.buffs.sp,
+        damageSpecial: cardInput.buffs.damageSpecial,
         specialDef: cardInput.buffs.specialDef,
         npValueUp: cardInput.buffs.npValueUp,
         npSuperEffectiveCorrection: cardInput.buffs.npSuperEffectiveCorrection,
@@ -174,13 +176,15 @@ export function identifyRng(input: IdentifyRngInput): IdentifyRngResult {
     });
 
     // 実測ダメージから乱数値を逆算
-    const rngValue = (cardInput.actualDamage - damageResult.constantDamage) / damageResult.baseDamage;
+    if (cardInput.actualDamage !== undefined && damageResult.rawBaseDamage !== 0) {
+      const rngValue = (cardInput.actualDamage - damageResult.rawConstantDamage) / damageResult.rawBaseDamage;
 
-    identifiedRngs.push({
-      cardId: cardInput.id,
-      rngIndex: damageRngIndex,
-      rngValue
-    });
+      identifiedRngs.push({
+        cardId: cardInput.id,
+        rngIndex: damageRngIndex,
+        rngValue
+      });
+    }
 
     // 星判定による乱数消費数
     const starRngConsumption = starRngConsumptions[cardIndex]!;

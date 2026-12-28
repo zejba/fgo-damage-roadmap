@@ -13,7 +13,6 @@ import { calcCardDamage } from './calc/calcCardDamage';
 import { calcCardNp } from './calc/calcCardNp';
 import { calcCardStars } from './calc/calcCardStars';
 import { calcPassRate } from './calc/calcPassRate';
-import { getClassAtkCorrectionValue } from './getClassAtkCorrectionValue';
 
 interface BuffForCalc {
   type: BuffType;
@@ -137,6 +136,9 @@ function getSelectedCardColors(
 export type TurnResult = {
   baseDamages: [number, number, number, number];
   constantDamages: [number, number, number, number];
+  damageMeds: [number, number, number, number];
+  damageMins: [number, number, number, number];
+  damageMaxes: [number, number, number, number];
   nps: [number, number, number, number];
   minStars: [number, number, number, number];
   maxStars: [number, number, number, number];
@@ -150,9 +152,6 @@ export type TurnResult = {
 };
 
 export type ProcessedTurnResult = TurnResult & {
-  damage90: [number, number, number, number];
-  damage100: [number, number, number, number];
-  damage110: [number, number, number, number];
   selectedCards: [CardType, CardType, CardType, 'EX'];
   targetDamage: number;
 };
@@ -191,7 +190,6 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
     quick: hitCountQ,
     extra: hitCountEX
   };
-  const classCorrectionValue = getClassAtkCorrectionValue(servantClass);
   const initialBuff = {
     amount: 0,
     turn: 'NO_LIMIT',
@@ -215,11 +213,12 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
     spBuff: [{ ...initialBuff }],
     npGetBuff: [{ ...initialBuff }],
     starGetBuff: [{ ...initialBuff }],
-    npSuperEffectiveCorrection: [{ ...initialBuff }],
+    npSuperEffectiveCorrection: [{ ...initialBuff, amount: 1000 }],
     spDef: [{ ...initialBuff }],
     damagePlus: [{ ...initialBuff }],
     npValueUp: [{ ...initialBuff }],
-    cardCriticalBuff: [{ ...initialBuff }]
+    cardCriticalBuff: [{ ...initialBuff }],
+    damageSpecialBuff: [{ ...initialBuff }]
   };
   pushBuffs(simulatedBuffs, passiveEffects);
 
@@ -238,7 +237,10 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
       atkBuffs: [0, 0, 0, 0],
       cardBuffs: [0, 0, 0, 0],
       npOrCrBuffs: [0, 0, 0, 0],
-      spBuffs: [0, 0, 0, 0]
+      spBuffs: [0, 0, 0, 0],
+      damageMeds: [0, 0, 0, 0],
+      damageMins: [0, 0, 0, 0],
+      damageMaxes: [0, 0, 0, 0]
     };
 
     pushBuffs(simulatedBuffs, turnInput.buffs);
@@ -273,42 +275,38 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
       const cardColor = cardType === 'noblePhantasm' ? npColor : cardType;
       const hitCount = hitCounts[cardType];
       const footprint = footprints[cardType];
-      const correctedAtk = (atk + footprint) * classCorrectionValue;
 
       //各種バフ計算
-      const atkBuff = Math.max(consumeBuff(simulatedBuffs, 'atkBuff') / 100, -1);
-      const cardBuff = consumeBuff(simulatedBuffs, `${cardColor}Buff`) / 100;
-      const cardPowerBuff = consumeBuff(simulatedBuffs, `${cardColor}PowerBuff`) / 100;
-      const cardCriticalBuff = fixedIsCritical ? consumeBuff(simulatedBuffs, 'cardCriticalBuff') / 100 : 0;
+      const atkBuff = consumeBuff(simulatedBuffs, 'atkBuff');
+      const cardBuff = consumeBuff(simulatedBuffs, `${cardColor}Buff`);
+      const cardPowerBuff = consumeBuff(simulatedBuffs, `${cardColor}PowerBuff`);
+      const cardCriticalBuff = fixedIsCritical ? consumeBuff(simulatedBuffs, 'cardCriticalBuff') : 0;
       const damagePlus = consumeBuff(simulatedBuffs, 'damagePlus');
-      const totalCardBuff = Math.max(cardBuff + cardPowerBuff + cardCriticalBuff, -1);
-      const spBuff = Math.max(consumeBuff(simulatedBuffs, 'spBuff') / 100, -1);
-      const spDef = Math.min(consumeBuff(simulatedBuffs, 'spDef') / 100, 1);
-      const npGetBuff = Math.max(consumeBuff(simulatedBuffs, 'npGetBuff') / 100, -1);
-      const starGetBuff = consumeBuff(simulatedBuffs, 'starGetBuff') / 100;
+      const totalCardBuff = cardBuff + cardPowerBuff + cardCriticalBuff;
+      const spBuff = consumeBuff(simulatedBuffs, 'spBuff');
+      const damageSpecialBuff = consumeBuff(simulatedBuffs, 'damageSpecialBuff');
+      const spDef = consumeBuff(simulatedBuffs, 'spDef');
+      const npGetBuff = consumeBuff(simulatedBuffs, 'npGetBuff');
+      const starGetBuff = consumeBuff(simulatedBuffs, 'starGetBuff');
       const npValueUp = cardType === 'noblePhantasm' ? consumeBuff(simulatedBuffs, 'npValueUp') : 0;
       const npSuperEffectiveCorrection =
-        cardType === 'noblePhantasm' ? consumeBuff(simulatedBuffs, 'npSuperEffectiveCorrection') : 0;
+        cardType === 'noblePhantasm' ? consumeBuff(simulatedBuffs, 'npSuperEffectiveCorrection') : 1;
       const npOrCrBuff =
         cardType === 'noblePhantasm'
-          ? Math.max(consumeBuff(simulatedBuffs, 'noblePhantasmBuff') / 100, -1)
+          ? consumeBuff(simulatedBuffs, 'noblePhantasmBuff')
           : fixedIsCritical && cardColor !== 'extra'
-            ? Math.max(
-                (consumeBuff(simulatedBuffs, 'criticalBuff') +
-                  consumeBuff(simulatedBuffs, `${cardColor}CriticalBuff`)) /
-                  100,
-                -1
-              )
+            ? consumeBuff(simulatedBuffs, 'criticalBuff') + consumeBuff(simulatedBuffs, `${cardColor}CriticalBuff`)
             : 0;
 
       if (damageJudgement !== 'noDamage') {
         const cardDamage = calcCardDamage({
           selectedColors: selectedCardColors,
-          cardIndex,
+          nth: cardIndex + 1,
           card,
           isCritical: fixedIsCritical,
-          npValue,
-          correctedAtk,
+          npValue: npValue * 10,
+          atk: atk + footprint,
+          className: servantClass,
           classAffinity: turnInput.params.classAffinity,
           attributeAffinity: turnInput.params.attributeAffinity,
           buffs: {
@@ -318,52 +316,57 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
             cardIfCritical: cardCriticalBuff,
             critical: npOrCrBuff,
             noblePhantasm: npOrCrBuff,
-            special: spBuff,
+            sp: spBuff,
+            damageSpecial: damageSpecialBuff,
             specialDef: spDef,
             npValueUp,
             npSuperEffectiveCorrection,
             damagePlus
           }
         });
-        turnResult.baseDamages[cardIndex] = cardDamage.baseDamage;
-        turnResult.constantDamages[cardIndex] = cardDamage.constantDamage;
+        turnResult.baseDamages[cardIndex] = cardDamage.rawBaseDamage;
+        turnResult.constantDamages[cardIndex] = cardDamage.rawConstantDamage;
+        turnResult.damageMeds[cardIndex] = cardDamage.damageMed;
+        turnResult.damageMins[cardIndex] = cardDamage.damageMin;
+        turnResult.damageMaxes[cardIndex] = cardDamage.damageMax;
       }
-      turnResult.nps[cardIndex] = calcCardNp({
-        selectedColors: selectedCardColors,
-        cardIndex,
-        cardType: cardInput.params.type,
-        isCritical: fixedIsCritical,
-        overKillCount: cardInput.params.overKillCount,
-        npColor,
-        cardBuff,
-        cardCriticalBuff,
-        npGain,
-        dtdr: turnInput.params.dtdr,
-        npGetBuff,
-        hitCount
-      });
+      turnResult.nps[cardIndex] =
+        calcCardNp({
+          selectedColors: selectedCardColors,
+          nth: cardIndex + 1,
+          card,
+          isCritical: fixedIsCritical,
+          overKillCount: cardInput.params.overKillCount,
+          npColor,
+          cardBuff,
+          cardIfCriticalBuff: cardCriticalBuff,
+          npGain: npGain * 100,
+          dtdr: turnInput.params.dtdr * 10,
+          npGetBuff,
+          hitCount
+        }) / 100;
       const { min, max, noOverkillRate, overKillRate } = calcCardStars({
         overKillCount: cardInput.params.overKillCount,
         selectedColors: selectedCardColors,
-        cardIndex,
+        nth: cardIndex + 1,
         card,
         isCritical: fixedIsCritical,
         cardBuff,
         cardIfCriticalBuff: cardCriticalBuff,
-        starRate,
-        dsr: turnInput.params.dsr,
+        starRate: starRate * 10,
+        dsr: turnInput.params.dsr * 10,
         starGetBuff,
         hitCount
       });
       turnResult.minStars[cardIndex] = min;
       turnResult.maxStars[cardIndex] = max;
-      turnResult.minStarRates[cardIndex] = noOverkillRate;
-      turnResult.maxStarRates[cardIndex] = overKillRate;
+      turnResult.minStarRates[cardIndex] = noOverkillRate / 100;
+      turnResult.maxStarRates[cardIndex] = overKillRate / 100;
 
-      turnResult.atkBuffs[cardIndex] = Math.round(10000 * atkBuff) / 100;
-      turnResult.cardBuffs[cardIndex] = Math.round(10000 * totalCardBuff) / 100;
-      turnResult.npOrCrBuffs[cardIndex] = Math.round(10000 * npOrCrBuff) / 100;
-      turnResult.spBuffs[cardIndex] = Math.round(10000 * spBuff) / 100;
+      turnResult.atkBuffs[cardIndex] = atkBuff / 10;
+      turnResult.cardBuffs[cardIndex] = totalCardBuff / 10;
+      turnResult.npOrCrBuffs[cardIndex] = npOrCrBuff / 10;
+      turnResult.spBuffs[cardIndex] = spBuff / 10;
     }
 
     turnResult.passRate = calcPassRate(
@@ -395,25 +398,8 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
 
   // 表用のデータに加工
   const processedResult = result.map((turnResult, turnIndex) => {
-    const damage90 = turnResult.baseDamages.map((baseDamage, index) =>
-      Math.max(0, Math.floor(baseDamage * 0.9 + turnResult.constantDamages[index]!))
-    ) as [number, number, number, number];
-    const damage100 = turnResult.baseDamages.map((baseDamage, index) =>
-      Math.max(0, Math.floor(baseDamage * 1 + turnResult.constantDamages[index]!))
-    ) as [number, number, number, number];
-    const damage110 = turnResult.baseDamages.map((baseDamage, index) =>
-      Math.max(0, Math.floor(baseDamage * 1.099 + turnResult.constantDamages[index]!))
-    ) as [number, number, number, number];
     return {
       ...turnResult,
-      damage90,
-      damage100,
-      damage110,
-      baseDamages: turnResult.baseDamages,
-      constantDamages: turnResult.constantDamages,
-      nps: turnResult.nps,
-      minStars: turnResult.minStars,
-      maxStars: turnResult.maxStars,
       selectedCards: [
         turns[turnIndex]!.card1.params.type,
         turns[turnIndex]!.card2.params.type,
@@ -430,11 +416,13 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
 function pushBuffs(simulatedBuffs: Record<BuffType, BuffValue[]>, newBuffs: BuffForCalc[]) {
   for (const buff of newBuffs) {
     const { type, amount, turn, count } = buff;
+    const fixedAmount =
+      type === 'damagePlus' ? amount : type === 'npSuperEffectiveCorrection' ? (amount - 100) * 10 : amount * 10;
     if (turn === -1 && count === -1) {
-      simulatedBuffs[type][0]!.amount += amount;
+      simulatedBuffs[type][0]!.amount += fixedAmount;
     } else {
       simulatedBuffs[type].push({
-        amount,
+        amount: fixedAmount,
         turn: turn === -1 ? 'NO_LIMIT' : turn,
         count: count === -1 ? 'NO_LIMIT' : count
       });

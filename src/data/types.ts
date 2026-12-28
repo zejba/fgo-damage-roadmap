@@ -86,7 +86,8 @@ export type BuffType =
   | 'spDef'
   | 'damagePlus'
   | 'npGetBuff'
-  | 'starGetBuff';
+  | 'starGetBuff'
+  | 'damageSpecialBuff';
 
 export type CardColor = 'buster' | 'arts' | 'quick';
 

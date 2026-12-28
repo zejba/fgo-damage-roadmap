@@ -57,6 +57,7 @@ export const skillTypes: { value: BuffType; label: string }[] = [
   { value: 'quickBuff', label: 'Qバフ' },
   { value: 'quickPowerBuff', label: 'Q威力バフ' },
   { value: 'extraBuff', label: 'EXバフ' },
+  { value: 'extraPowerBuff', label: 'EX威力バフ' },
   { value: 'noblePhantasmBuff', label: '宝具バフ' },
   { value: 'criticalBuff', label: 'クリバフ' },
   { value: 'busterCriticalBuff', label: 'Bクリバフ' },
@@ -69,7 +70,8 @@ export const skillTypes: { value: BuffType; label: string }[] = [
   { value: 'spDef', label: '特殊耐性' },
   { value: 'damagePlus', label: 'ダメージ＋' },
   { value: 'npGetBuff', label: 'NP獲得バフ' },
-  { value: 'starGetBuff', label: '星発生バフ' }
+  { value: 'starGetBuff', label: '星発生バフ' },
+  { value: 'damageSpecialBuff', label: '特殊威力バフ' }
 ];
 
 export const turnOptions: { value: string; label: string }[] = [

@@ -7,7 +7,8 @@ export interface CardPerformance {
   starRate: number;
   dsr: number;
   npValue: number;
-  correctedAtk: number;
+  atk: number;
+  className: string;
   classAffinity: number;
   attributeAffinity: number;
   buffs: {
@@ -17,7 +18,8 @@ export interface CardPerformance {
     cardIfCritical: number;
     noblePhantasm: number;
     critical: number;
-    special: number;
+    sp: number;
+    damageSpecial: number;
     specialDef: number;
     npValueUp: number;
     npSuperEffectiveCorrection: number;
