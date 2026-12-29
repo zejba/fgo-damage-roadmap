@@ -12,7 +12,7 @@ import { PrimaryOutlinedButton } from '../components/Button.tsx/PrimaryOutlinedB
 import { cardInitial } from '../data/options';
 import { AddCardPerformanceModal, CardPerformanceInput } from '../features/IdentifyRng/AddCardPerformanceModal';
 import type { CardPerformance } from '../utils/identify-rng/types';
-import { identifyRng } from '../utils/identify-rng/identifyRng';
+import { IdentifiedDamageRng, identifyRng } from '../utils/identify-rng/identifyRng';
 import type { CardOrderForRngIdentification } from '../utils/identify-rng/suggestCardOrdersForRngIdentification';
 import { suggestCardOrdersForRngIdentification } from '../utils/identify-rng/suggestCardOrdersForRngIdentification';
 import { v4 } from 'uuid';
@@ -144,16 +144,6 @@ function CardOrderCandidate({
       actualCards.push({ ...convertCardPerformanceToCalcInput(orderedCard.id, cardDetail.performance), actualDamage });
     }
     const result = identifyRng({ cards: actualCards, targetHp });
-    if (result.identifiedRngs.length === 0) {
-      window.alert('乱数を特定できませんでした。入力を確認してください。');
-      return;
-    }
-    if (result.identifiedRngs.some((rng) => rng.rngValue < 0.9 || rng.rngValue > 1.099)) {
-      window.alert(
-        `乱数値が範囲外です。入力を確認してください。\n${result.identifiedRngs.map((rng) => rng.rngValue).join(', ')}`
-      );
-      return;
-    }
     onIdentify(result.identifiedRngs);
   };
 
@@ -289,7 +279,6 @@ function IdentifyRngPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [initialValues, setInitialValues] = useState<CardPerformanceInput>(defaultValues);
 
-  const [identifiedRngValues, setIdentifiedRngValues] = useState<Map<number, number[]>>(() => new Map());
   const [sequenceShift, setSequenceShift] = useState(0);
 
   const cardOrders = useMemo(() => {
@@ -316,12 +305,6 @@ function IdentifyRngPage() {
     return damageRngIndexCandidates;
   }, [cardOrders]);
 
-  const sequenceEnd = useMemo(
-    () => Math.max(...damageRngIndexCandidates, ...identifiedRngValues.keys()),
-    [damageRngIndexCandidates, identifiedRngValues]
-  );
-  const hasSequence = sequenceEnd > 0;
-
   const cardDetailsById = useMemo<Map<string, CardDetail>>(
     () =>
       new Map(
@@ -333,25 +316,70 @@ function IdentifyRngPage() {
     [cards]
   );
 
-  const recordIdentifiedRngs = (rngs: ReturnType<typeof identifyRng>['identifiedRngs']) => {
-    setIdentifiedRngValues((previous) => {
-      const next = new Map(previous);
-      for (const rng of rngs) {
-        const values = next.get(rng.rngIndex) ?? [];
-        if (!values.some((value) => value.toFixed(3) === rng.rngValue.toFixed(3))) {
-          next.set(rng.rngIndex, [...values, rng.rngValue]);
-        }
-      }
-      return next;
-    });
+  const [identifiedResults, setIdentifiedResults] = useState<
+    { identifiedDamageRngs: IdentifiedDamageRng[]; id: string }[]
+  >(() => []);
+
+  const recordIdentifiedRngs = (rngs: IdentifiedDamageRng[]) => {
+    if (rngs.length === 0) {
+      window.alert('乱数を特定できませんでした。入力を確認してください。');
+      return;
+    }
+    setIdentifiedResults((previous) => [...previous, { identifiedDamageRngs: rngs, id: v4() }]);
+  };
+
+  const removeIdentiedRngs = (id: string) => {
+    setIdentifiedResults((previous) => previous.filter(({ id: existingId }) => existingId !== id));
   };
 
   const shiftRecordedRngValues = (amount: number) => {
-    setIdentifiedRngValues(
-      (previous) => new Map([...previous].map(([position, values]) => [position + amount, values] as const))
+    setIdentifiedResults((previous) =>
+      previous.map(({ identifiedDamageRngs, id }) => ({
+        identifiedDamageRngs: identifiedDamageRngs.map((rng) => ({ ...rng, rngIndex: rng.rngIndex + amount })),
+        id
+      }))
     );
     setSequenceShift((previous) => previous + amount);
   };
+
+  const fixedIdentifiedRngValues = useMemo(() => {
+    const identifiedMap = new Map<number, IdentifiedDamageRng[]>();
+    for (const { identifiedDamageRngs } of identifiedResults) {
+      for (const rng of identifiedDamageRngs) {
+        if (!identifiedMap.has(rng.rngIndex)) {
+          identifiedMap.set(rng.rngIndex, []);
+        }
+        identifiedMap.get(rng.rngIndex)!.push(rng);
+      }
+    }
+
+    // intersection が空の場合、誤った候補が含まれている可能性がある
+    const ret = new Map<number, { union: number[]; intersection: number[] }>();
+    for (const key of identifiedMap.keys()) {
+      const rngs = identifiedMap.get(key)!;
+      const union: number[] = Array.from(
+        new Set(
+          rngs.flatMap((rng) =>
+            rng.rngValueCandidates.length ? rng.rngValueCandidates : Number(rng.approximateRngValue.toFixed(3))
+          )
+        )
+      );
+      const intersection: number[] = rngs.reduce((acc, rng) => {
+        const rngSet = new Set(rng.rngValueCandidates);
+        return acc.filter((value) => rngSet.has(value));
+      }, union);
+      if (intersection.length !== 0 || union.length !== 0) {
+        ret.set(key, { union, intersection });
+      }
+    }
+    return ret;
+  }, [identifiedResults]);
+
+  const sequenceEnd = useMemo(
+    () => Math.max(...damageRngIndexCandidates, ...fixedIdentifiedRngValues.keys()),
+    [damageRngIndexCandidates, fixedIdentifiedRngValues]
+  );
+  const hasSequence = sequenceEnd > 0;
 
   const sortedCardOrders = useMemo(
     () =>
@@ -360,14 +388,14 @@ function IdentifyRngPage() {
           const unfilledCount = new Set(
             order.cards
               .flatMap((card) => card.damageRngIndexCandidates)
-              .filter((rngIndex) => !identifiedRngValues.has(rngIndex))
+              .filter((rngIndex) => !fixedIdentifiedRngValues.has(rngIndex))
           ).size;
           return { order, originalIndex, unfilledCount };
         })
         .sort(
           (first, second) => second.unfilledCount - first.unfilledCount || first.originalIndex - second.originalIndex
         ),
-    [cardOrders, identifiedRngValues]
+    [cardOrders, fixedIdentifiedRngValues]
   );
 
   const handleCardSubmit = (performance: CardPerformanceInput) => {
@@ -400,7 +428,85 @@ function IdentifyRngPage() {
   return (
     <>
       <PageTitle>乱数特定</PageTitle>
-      <Card header="基本情報" style={{ width: '100%' }}>
+
+      <Card header="乱数列" style={{ width: '100%' }}>
+        {!hasSequence ? null : (
+          <FormContainer style={{ gap: 4, width: '100%' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+              <PrimaryOutlinedButton onClick={() => shiftRecordedRngValues(1)}>戻す</PrimaryOutlinedButton>
+              <PrimaryOutlinedButton onClick={() => shiftRecordedRngValues(-1)}>進める</PrimaryOutlinedButton>
+              <span>位置補正: {sequenceShift >= 0 ? -sequenceShift : `+${-sequenceShift}`}</span>
+            </div>
+            <RngSequenceTable aria-label="乱数列">
+              <RngSequenceBody>
+                <RngSequenceTableRow>
+                  {Array.from({ length: sequenceEnd }).map((_, rngIndex) => {
+                    const rngIndex1indexed = rngIndex + 1;
+                    const identifiedValues = fixedIdentifiedRngValues.get(rngIndex1indexed);
+                    const isDamagePosition = damageRngIndexCandidates.has(rngIndex1indexed);
+                    const marker = isDamagePosition ? '！' : '-';
+                    return (
+                      <td key={rngIndex1indexed}>
+                        <RngIndex>{rngIndex1indexed}</RngIndex>
+                        {identifiedValues != null ? (
+                          identifiedValues.intersection.length > 0 ? (
+                            identifiedValues.intersection.map((value, valueIndex) => (
+                              <strong key={`${rngIndex}-${valueIndex}`}>{value.toFixed(3)}</strong>
+                            ))
+                          ) : identifiedValues.union.length > 0 ? (
+                            identifiedValues.union.map((value, valueIndex) => (
+                              <span key={`${rngIndex}-${valueIndex}`}>{value.toFixed(3)}</span>
+                            ))
+                          ) : (
+                            <span>{marker}</span>
+                          )
+                        ) : (
+                          <strong>{marker}</strong>
+                        )}
+                      </td>
+                    );
+                  })}
+                </RngSequenceTableRow>
+              </RngSequenceBody>
+            </RngSequenceTable>
+            <details>
+              <summary>実測履歴</summary>
+              <div style={{ marginTop: 12 }}>
+                {identifiedResults.map((identiedRngs, rngIndex) => {
+                  return (
+                    <>
+                      <Compact>
+                        <CompactItemText>実測記録 {rngIndex + 1}</CompactItemText>
+                        <PrimaryOutlinedButton onClick={() => removeIdentiedRngs(identiedRngs.id)}>
+                          削除
+                        </PrimaryOutlinedButton>
+                      </Compact>
+                      <ul>
+                        {identiedRngs.identifiedDamageRngs.map((rng, valueIndex) =>
+                          rng.rngValueCandidates.length > 0 ? (
+                            <li
+                              key={`${rngIndex}-${valueIndex}`}
+                            >{`一致: ${rng.rngIndex} → ${rng.rngValueCandidates[0]}${rng.rngValueCandidates.length > 1 ? `～${rng.rngValueCandidates[rng.rngValueCandidates.length - 1]}` : ''}`}</li>
+                          ) : (
+                            <li
+                              key={`${rngIndex}-${valueIndex}`}
+                              style={{
+                                color:
+                                  rng.approximateRngValue < 0.9 || rng.approximateRngValue >= 1.1 ? 'red' : 'inherit'
+                              }}
+                            >{`近似: ${rng.rngIndex} → ${rng.approximateRngValue.toFixed(3)}`}</li>
+                          )
+                        )}
+                      </ul>
+                    </>
+                  );
+                })}
+              </div>
+            </details>
+          </FormContainer>
+        )}
+      </Card>
+      <Card header="入力" style={{ width: '100%', marginTop: 12 }}>
         <FormContainer>
           <Compact>
             <CompactItemText>敵HP</CompactItemText>
@@ -437,52 +543,6 @@ function IdentifyRngPage() {
             />
           ))}
         </FormContainer>
-      </Card>
-      <Card header="乱数列" style={{ width: '100%', marginTop: 12 }}>
-        {!hasSequence ? null : (
-          <FormContainer style={{ gap: 4, width: '100%' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-              <PrimaryOutlinedButton onClick={() => shiftRecordedRngValues(1)}>戻す</PrimaryOutlinedButton>
-              <PrimaryOutlinedButton onClick={() => shiftRecordedRngValues(-1)}>進める</PrimaryOutlinedButton>
-              <span>位置補正: {sequenceShift >= 0 ? -sequenceShift : `+${-sequenceShift}`}</span>
-              <PrimaryOutlinedButton
-                onClick={() => {
-                  setIdentifiedRngValues(new Map());
-                  setSequenceShift(0);
-                }}
-              >
-                リセット
-              </PrimaryOutlinedButton>
-            </div>
-            <RngSequenceTable aria-label="乱数列">
-              <RngSequenceBody>
-                <RngSequenceTableRow>
-                  {Array.from({ length: sequenceEnd }).map((_, rngIndex) => {
-                    const rngIndex1indexed = rngIndex + 1;
-                    const identifiedValues = identifiedRngValues.get(rngIndex1indexed) ?? [];
-                    const isDamagePosition = damageRngIndexCandidates.has(rngIndex1indexed);
-                    const marker = isDamagePosition ? '！' : '-';
-                    return (
-                      <td
-                        key={rngIndex1indexed}
-                        aria-label={`乱数位置 ${rngIndex1indexed}: ${identifiedValues.length > 0 ? identifiedValues.map((value) => value.toFixed(3)).join(', ') : marker}`}
-                      >
-                        <RngIndex>{rngIndex1indexed}</RngIndex>
-                        {identifiedValues.length > 0 ? (
-                          identifiedValues.map((value, valueIndex) => (
-                            <strong key={`${rngIndex}-${valueIndex}`}>{value.toFixed(3)}</strong>
-                          ))
-                        ) : (
-                          <strong>{marker}</strong>
-                        )}
-                      </td>
-                    );
-                  })}
-                </RngSequenceTableRow>
-              </RngSequenceBody>
-            </RngSequenceTable>
-          </FormContainer>
-        )}
       </Card>
 
       <Card header="カード順候補" style={{ width: '100%', marginTop: 12 }}>

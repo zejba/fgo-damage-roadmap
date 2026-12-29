@@ -1,23 +1,25 @@
+import { f32 } from './float32bit';
+
 // 撃破率計算
 export function calcPassRate(
-  d1: number,
-  d2: number,
-  d3: number,
-  d4: number,
-  target: number,
+  card1: (randomModifier: number) => number,
+  card2: (randomModifier: number) => number,
+  card3: (randomModifier: number) => number,
+  card4: (randomModifier: number) => number,
+  target: number
 ) {
-  if ((d1 + d2 + d3 + d4) * 1.099 < target) {
-    return 0;
-  }
-  if ((d1 + d2 + d3 + d4) * 0.9 >= target) {
-    return 100;
-  }
   const first = [];
   const second = [];
-  for (let i = 0.9; i <= 1.099; i += 0.001) {
-    for (let j = 0.9; j <= 1.099; j += 0.001) {
-      first.push(Math.floor(d1 * i + d2 * j));
-      second.push(Math.floor(d3 * i + d4 * j));
+  for (let i = 900; i <= 1099; i += 1) {
+    for (let j = 900; j <= 1099; j += 1) {
+      const i_32 = f32(i / 1000);
+      const j_32 = f32(j / 1000);
+      const card1Damage = card1(i_32);
+      const card2Damage = card2(j_32);
+      const card3Damage = card3(i_32);
+      const card4Damage = card4(j_32);
+      first.push(card1Damage + card2Damage);
+      second.push(card3Damage + card4Damage);
     }
   }
   first.sort((a, b) => a - b);

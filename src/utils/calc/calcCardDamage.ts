@@ -48,6 +48,7 @@ export interface CardDamageCalculationResult {
   damageMed: number;
   damageMin: number;
   damageMax: number;
+  calcRandomDamage: (randomModifier: number) => number;
 }
 
 export function calcCardDamage(input: CardDamageCalculationInput): CardDamageCalculationResult {
@@ -201,39 +202,42 @@ function calcCore({
   dmgPlusAdd: number;
   selfDmgCutAdd: number;
   busterChainMod: number;
-}): CardDamageCalculationResult {
-  const baseDamage = f32(
+}) {
+  const beforeRandom = f32(
     f32(
+      f32(
+        f32(
+          f32(servantAtk * npDamageMultiplier) *
+            f32(firstCardBonus + f32(cardDamageValue * Math.max(f32(1 + cardMod), 0)))
+        ) * classAtkBonus
+      ) * triangleModifier
+    ) * attributeModifier
+  );
+  const afterRandomFn = (v: number) => {
+    return f32(
       f32(
         f32(
           f32(
             f32(
-              f32(
-                f32(
-                  f32(
-                    f32(
-                      f32(
-                        f32(
-                          f32(servantAtk * npDamageMultiplier) *
-                            f32(firstCardBonus + f32(cardDamageValue * Math.max(f32(1 + cardMod), 0)))
-                        ) * classAtkBonus
-                      ) * triangleModifier
-                    ) * attributeModifier
-                  ) * f32(0.23)
-                ) * Math.max(f32(f32(1 + atkMod) - defMod), 0)
-              ) * criticalModifier
-            ) * extraCardModifier
-          ) * Math.max(f32(1 - specialDefMod), 0)
-        ) * Math.max(f32(f32(f32(f32(1 + powerMod) + selfDamageMod) + critDamageMod) + npDamageMod), 0.001)
-      ) * Math.max(f32(1 + damageSpecialMod), 0.001)
-    ) * f32(1 + f32(superEffectiveModifier - 1))
-  );
-  const constantDamage = f32(f32(dmgPlusAdd + selfDmgCutAdd) + f32(servantAtk * busterChainMod));
+              f32(f32(f32(f32(v) * f32(0.23)) * Math.max(f32(f32(1 + atkMod) - defMod), 0)) * criticalModifier) *
+                extraCardModifier
+            ) * Math.max(f32(1 - specialDefMod), 0)
+          ) * Math.max(f32(f32(f32(f32(1 + powerMod) + selfDamageMod) + critDamageMod) + npDamageMod), 0.001)
+        ) * Math.max(f32(1 + damageSpecialMod), 0.001)
+      ) * f32(1 + f32(superEffectiveModifier - 1))
+    );
+  };
+  const baseDamage = afterRandomFn(beforeRandom);
+  const addConstantDamage = (baseDamage: number) => {
+    return f32(f32(f32(f32(baseDamage) + dmgPlusAdd) + selfDmgCutAdd) + f32(servantAtk * busterChainMod));
+  };
   return {
     rawBaseDamage: baseDamage,
-    rawConstantDamage: constantDamage,
-    damageMed: Math.floor(Math.max(f32(baseDamage + constantDamage), 0)),
-    damageMin: Math.floor(Math.max(f32(f32(baseDamage * 0.9) + constantDamage), 0)),
-    damageMax: Math.floor(Math.max(f32(f32(baseDamage * 1.099) + constantDamage), 0))
+    rawConstantDamage: addConstantDamage(0),
+    damageMed: Math.floor(addConstantDamage(baseDamage)),
+    damageMax: Math.floor(addConstantDamage(baseDamage * f32(1.099))),
+    damageMin: Math.floor(addConstantDamage(baseDamage * f32(0.9))),
+    calcRandomDamage: (randomModifier: number) =>
+      Math.floor(addConstantDamage(afterRandomFn(f32(beforeRandom * f32(randomModifier)))))
   };
 }

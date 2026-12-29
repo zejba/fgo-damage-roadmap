@@ -242,6 +242,12 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
       damageMins: [0, 0, 0, 0],
       damageMaxes: [0, 0, 0, 0]
     };
+    const calcRandomDamages: [
+      (randomModifier: number) => number,
+      (randomModifier: number) => number,
+      (randomModifier: number) => number,
+      (randomModifier: number) => number
+    ] = [() => 0, () => 0, () => 0, () => 0];
 
     pushBuffs(simulatedBuffs, turnInput.buffs);
 
@@ -329,6 +335,7 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
         turnResult.damageMeds[cardIndex] = cardDamage.damageMed;
         turnResult.damageMins[cardIndex] = cardDamage.damageMin;
         turnResult.damageMaxes[cardIndex] = cardDamage.damageMax;
+        calcRandomDamages[cardIndex] = cardDamage.calcRandomDamage;
       }
       turnResult.nps[cardIndex] =
         calcCardNp({
@@ -370,15 +377,11 @@ export function calculateDamages(args: DamageCalculatorInputValue): ProcessedTur
     }
 
     turnResult.passRate = calcPassRate(
-      turnResult.baseDamages[0],
-      turnResult.baseDamages[1],
-      turnResult.baseDamages[2],
-      turnResult.baseDamages[3],
-      turnInput.params.targetDamage -
-        (turnResult.constantDamages[0] +
-          turnResult.constantDamages[1] +
-          turnResult.constantDamages[2] +
-          turnResult.constantDamages[3])
+      calcRandomDamages[0],
+      calcRandomDamages[1],
+      calcRandomDamages[2],
+      calcRandomDamages[3],
+      turnInput.params.targetDamage
     );
 
     result.push(turnResult);

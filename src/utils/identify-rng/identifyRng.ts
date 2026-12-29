@@ -1,6 +1,7 @@
 import { Card } from '../../data/types';
 import { calcCardDamage } from '../calc/calcCardDamage';
 import { calcCardStars } from '../calc/calcCardStars';
+import { f32 } from '../calc/float32bit';
 import { getSelectedCardColors } from '../getSelectedCardColors';
 import { CardPerformance } from './types';
 
@@ -12,12 +13,13 @@ interface IdentifyRngInput {
   targetHp: number;
 }
 
-interface IdentifiedDamageRng {
+export interface IdentifiedDamageRng {
   cardId: string;
   /** 1始まりの乱数位置 */
   rngIndex: number;
-  /** 実測ダメージと一致する乱数値 */
-  rngValue: number;
+  /** 実測ダメージと一致する乱数値候補 */
+  rngValueCandidates: number[];
+  approximateRngValue: number;
 }
 
 interface IdentifyRngResult {
@@ -176,13 +178,21 @@ export function identifyRng(input: IdentifyRngInput): IdentifyRngResult {
     });
 
     // 実測ダメージから乱数値を逆算
+    const damages: { randomModifier: number; damage: number }[] = [];
     if (cardInput.actualDamage !== undefined && damageResult.rawBaseDamage !== 0) {
-      const rngValue = (cardInput.actualDamage - damageResult.rawConstantDamage) / damageResult.rawBaseDamage;
+      for (let randomModifier = 900; randomModifier < 1100; randomModifier++) {
+        const dmg = damageResult.calcRandomDamage(f32(randomModifier / 1000));
+        damages.push({ randomModifier, damage: dmg });
+      }
+      const matchedRngValues = damages
+        .filter(({ damage }) => damage === cardInput.actualDamage)
+        .map(({ randomModifier }) => randomModifier / 1000);
 
       identifiedRngs.push({
         cardId: cardInput.id,
         rngIndex: damageRngIndex,
-        rngValue
+        rngValueCandidates: matchedRngValues,
+        approximateRngValue: (cardInput.actualDamage - damageResult.rawConstantDamage) / damageResult.rawBaseDamage
       });
     }
 
