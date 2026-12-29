@@ -10,7 +10,7 @@ const StyledSelect = styled.select`
 `;
 
 export interface SelectProps<T extends string | null>
-  extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'children'> {
+  extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'children' | 'multiple'> {
   onValueChange?: (value: T) => void;
   value: T;
   options: { value: NonNullable<T>; label: string }[];

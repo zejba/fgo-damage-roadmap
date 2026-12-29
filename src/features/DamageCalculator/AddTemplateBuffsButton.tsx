@@ -1,17 +1,8 @@
 import { useSetAtom } from 'jotai';
 import { useCallback } from 'react';
-import { appendSkills, craftEssences } from '../../data/templateBuffs';
 import { addBuffsAtom } from '../../store/startingBuffs';
-import { SelectMenu } from '../../components/SelectMenu';
-
-const templateBuffs = [...appendSkills, ...craftEssences];
-
-const items = [
-  ...Object.values(templateBuffs).map((skill) => ({
-    label: skill.name,
-    value: skill.name
-  }))
-];
+import { templateBuffs } from '../../data/templateBuffs';
+import { AddTemplateBuffsButton as AddTemplateBuffsButtonComponent } from '../../components/AddTemplateBuffsButton';
 
 function AddTemplateBuffsButton() {
   const addEffect = useSetAtom(addBuffsAtom);
@@ -24,7 +15,7 @@ function AddTemplateBuffsButton() {
     [addEffect]
   );
 
-  return <SelectMenu options={items} placeholder="テンプレ" onSelect={handleSelect} />;
+  return <AddTemplateBuffsButtonComponent onSelect={handleSelect} />;
 }
 
 export default AddTemplateBuffsButton;

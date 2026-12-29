@@ -60,6 +60,12 @@ function Sidebar() {
           </ListItem>
           <Divider sx={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }} />
           <ListItem disablePadding>
+            <StyledListItemButton component={Link} to="/identify-rng" onClick={handleClose}>
+              <ListItemText primary="乱数特定" />
+            </StyledListItemButton>
+          </ListItem>
+          <Divider sx={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }} />
+          <ListItem disablePadding>
             <StyledListItemButton component={Link} to="/news" onClick={handleClose}>
               <ListItemText primary="お知らせ・更新履歴" />
             </StyledListItemButton>

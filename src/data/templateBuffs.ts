@@ -129,3 +129,5 @@ export const craftEssences: Omit<Buff, 'id'>[] = [
     count: -1
   }
 ];
+
+export const templateBuffs = [...appendSkills, ...craftEssences];
