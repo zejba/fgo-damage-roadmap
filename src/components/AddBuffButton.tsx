@@ -8,9 +8,10 @@ const StyledButton = styled(PrimaryOutlinedButton)`
 `;
 
 function AddBuffButton(props: BaseButtonProps) {
+  const { children, ...rest } = props;
   return (
-    <StyledButton startIcon={<PlusOutlined />} {...props}>
-      追加
+    <StyledButton startIcon={<PlusOutlined />} {...rest}>
+      {children ?? '追加'}
     </StyledButton>
   );
 }

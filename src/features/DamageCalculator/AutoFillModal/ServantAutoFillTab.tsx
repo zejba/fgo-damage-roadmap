@@ -25,29 +25,10 @@ import {
   servantIndexAtom,
   starRateAtom
 } from '../../../store/servantParams';
-import { FormContainer } from '../../../components/FormContainer';
 import { startingBuffsAtom } from '../../../store/startingBuffs';
 import { v4 } from 'uuid';
-import { localizedServantClass } from '../../../data/options';
 import servantData from '../../../data/servant_data';
-import { PrimaryOutlinedButton } from '../../../components/Button.tsx/PrimaryOutlinedButton';
-import { Autocomplete, TextField } from '@mui/material';
-import { styled } from 'styled-components';
-
-const servantOptions = servantData.servants.map((servant) => ({
-  value: servant.id,
-  label: `${servant.collectionNo}. ${servant.name}${servant.anotherVersionName ? ` [${servant.anotherVersionName}]` : ''} (${localizedServantClass[servant.className]})`
-}));
-
-const CheckBoxWrapper = styled.label`
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  * {
-    cursor: pointer;
-  }
-`;
+import { ServantAutoFill } from '../../../components/ServantAutoFill';
 
 export function ServantAutoFillTab() {
   const [servantIndex, setServantIndex] = useAtom(servantIndexAtom);
@@ -55,13 +36,6 @@ export function ServantAutoFillTab() {
   const [hasGoldFou, setHasGoldFou] = useAtom(hasGoldenFouAtkAtom);
   const [hasFootprint, setHasFootprint] = useAtom(hasFootPrintAtom);
   const [isGrandServant, setIsGrandServant] = useAtom(isGrandServantAtom);
-
-  const handlePerfection = useCallback(() => {
-    setIsLv120(true);
-    setHasGoldFou(true);
-    setHasFootprint(true);
-    setIsGrandServant(true);
-  }, [setHasFootprint, setHasGoldFou, setIsLv120, setIsGrandServant]);
 
   const snackbar = useSnackbar();
 
@@ -119,37 +93,17 @@ export function ServantAutoFillTab() {
   );
 
   return (
-    <FormContainer>
-      <Autocomplete
-        options={servantOptions}
-        getOptionLabel={(option) => option.label}
-        renderInput={(params) => <TextField {...params} size="small" style={{ width: 300 }} label="サーヴァント選択" />}
-        value={servantIndex ? servantOptions.find((option) => option.value === servantIndex) || null : null}
-        onChange={(_event, newValue) => {
-          setServantIndex(newValue ? newValue.value : null);
-        }}
-      />
-      <CheckBoxWrapper>
-        <input type="checkbox" checked={isLv120} onChange={(e) => setIsLv120(e.target.checked)} />
-        Lv.120
-      </CheckBoxWrapper>
-      <CheckBoxWrapper>
-        <input type="checkbox" checked={hasGoldFou} onChange={(e) => setHasGoldFou(e.target.checked)} />
-        金フォウ
-      </CheckBoxWrapper>
-      <CheckBoxWrapper>
-        <input type="checkbox" checked={hasFootprint} onChange={(e) => setHasFootprint(e.target.checked)} />
-        足跡
-      </CheckBoxWrapper>
-      <CheckBoxWrapper>
-        <input type="checkbox" checked={isGrandServant} onChange={(e) => setIsGrandServant(e.target.checked)} />
-        グランド
-      </CheckBoxWrapper>
-      <PrimaryOutlinedButton onClick={handlePerfection}>すべて選択</PrimaryOutlinedButton>※
-      ATK銀フォウ込みで入力されます
-      <PrimaryOutlinedButton onClick={handleSubmit} disabled={servantIndex === null}>
-        入力
-      </PrimaryOutlinedButton>
-    </FormContainer>
+    <ServantAutoFill
+      checks={[
+        { value: isLv120, onChange: setIsLv120, label: 'Lv120' },
+        { value: hasGoldFou, onChange: setHasGoldFou, label: '金フォウ' },
+        { value: hasFootprint, onChange: setHasFootprint, label: '足跡' },
+        { value: isGrandServant, onChange: setIsGrandServant, label: 'グランド' }
+      ]}
+      servantIndex={servantIndex}
+      onChangeServantIndex={setServantIndex}
+      onComplete={handleSubmit}
+      annotation={<div>※ ATK銀フォウ込みで入力されます</div>}
+    />
   );
 }

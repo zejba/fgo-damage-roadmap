@@ -20,6 +20,13 @@ export interface ServantParam {
     extra: number;
     np: number;
   };
+  hitDistributions: {
+    buster: number[];
+    arts: number[];
+    quick: number[];
+    extra: number[];
+    np: number[];
+  };
   noblePhantasm: {
     card: CardColor;
     value: number;

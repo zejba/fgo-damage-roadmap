@@ -86,7 +86,8 @@ export type BuffType =
   | 'spDef'
   | 'damagePlus'
   | 'npGetBuff'
-  | 'starGetBuff';
+  | 'starGetBuff'
+  | 'damageSpecialBuff';
 
 export type CardColor = 'buster' | 'arts' | 'quick';
 
@@ -97,6 +98,20 @@ export type SelectableCardType = 'buster' | 'arts' | 'quick' | 'noblePhantasm';
 export type CardCategory = 'normal' | 'noblePhantasm' | 'extra';
 
 export type CardInitial = 'B' | 'A' | 'Q' | 'N' | 'EX';
+
+export type Card =
+  | {
+      category: 'normal';
+      color: CardColor;
+    }
+  | {
+      category: 'noblePhantasm';
+      color: CardColor;
+    }
+  | {
+      category: 'extra';
+      color: 'extra';
+    };
 
 export interface DamageCalcFormValue {
   title: string;
