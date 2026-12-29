@@ -427,7 +427,8 @@ function IdentifyRngPage() {
 
   return (
     <>
-      <PageTitle>乱数特定</PageTitle>
+      <PageTitle>乱数特定 ベータ版</PageTitle>
+      <span style={{ display: 'block', marginBottom: '8px' }}>※ 値の正確性を検証中です。</span>
 
       <Card header="乱数列" style={{ width: '100%' }}>
         {!hasSequence ? null : (
