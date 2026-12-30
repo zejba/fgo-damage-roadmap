@@ -164,7 +164,7 @@ function CardOrderCandidate({
           <ActualDamageFields>
             {order.cards.map((card) => (
               <Compact key={card.id}>
-                <CompactItemText>{cardDetailsById.get(card.id)?.title}</CompactItemText>
+                <CompactItemText>{cardDetailsById.get(card.id)?.title[0]}</CompactItemText>
                 <InputNumber
                   min={0}
                   style={{ width: 110 }}
@@ -324,6 +324,17 @@ function IdentifyRngPage() {
     if (rngs.length === 0) {
       window.alert('乱数を特定できませんでした。入力を確認してください。');
       return;
+    }
+    if (
+      rngs.some(
+        (rng) =>
+          rng.rngValueCandidates.length === 0 && (rng.approximateRngValue < 0.9 || rng.approximateRngValue > 1.099)
+      )
+    ) {
+      const confirmed = window.confirm(
+        `異常な乱数値が含まれています。反映してよろしいですか？\n${rngs.map((rng) => (rng.rngValueCandidates.length ? rng.rngValueCandidates.join(', ') : rng.approximateRngValue)).join('\n')}`
+      );
+      if (!confirmed) return;
     }
     setIdentifiedResults((previous) => [...previous, { identifiedDamageRngs: rngs, id: v4() }]);
   };
