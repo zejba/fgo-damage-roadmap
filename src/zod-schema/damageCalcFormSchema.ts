@@ -45,7 +45,8 @@ export const buffTypeSchema = z.enum([
   'spDef',
   'damagePlus',
   'npGetBuff',
-  'starGetBuff'
+  'starGetBuff',
+  'damageSpecialBuff'
 ]);
 
 export const cardColorSchema = z.enum(['buster', 'arts', 'quick']);
@@ -114,6 +115,16 @@ export const damageCalcFormValueSchema = z.object({
   isColored: z.boolean(),
   isNpStarCalculated: z.boolean()
 });
+
+// 2つの型 X と Y が完全に一致すれば true、異なれば false を返す型
+type Equals<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false;
+
+// 検査用ヘルパー（true 以外を渡すとコンパイルエラーになる）
+const assertType = <T extends true>(): T => true as T;
+
+type ZodDamageCalcFormValue = z.infer<typeof damageCalcFormValueSchema>;
+
+assertType<Equals<ZodDamageCalcFormValue, DamageCalcFormValue>>();
 
 export const validateDamageCalcFormValue = (data: unknown): DamageCalcFormValue => {
   return damageCalcFormValueSchema.parse(data);
