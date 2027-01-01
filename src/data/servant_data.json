@@ -31859,6 +31859,216 @@
         "value": 0
       },
       "classPassive": []
+    },
+    {
+      "aaId": 506200,
+      "id": "506200-1",
+      "collectionNo": 490,
+      "anotherVersionName": "A全",
+      "name": "蒼崎橙子",
+      "rarity": 5,
+      "className": "caster",
+      "attribute": "human",
+      "atkMax": 10650,
+      "atk120": 13684,
+      "starGen": 11,
+      "npGain": 0.42,
+      "hitCounts": {
+        "buster": 4,
+        "arts": 4,
+        "quick": 5,
+        "extra": 6,
+        "np": 6
+      },
+      "hitDistributions": {
+        "buster": [
+          10,
+          20,
+          30,
+          40
+        ],
+        "arts": [
+          10,
+          20,
+          30,
+          40
+        ],
+        "quick": [
+          6,
+          13,
+          20,
+          26,
+          35
+        ],
+        "extra": [
+          4,
+          9,
+          14,
+          19,
+          23,
+          31
+        ],
+        "np": [
+          4,
+          9,
+          14,
+          19,
+          23,
+          31
+        ]
+      },
+      "noblePhantasm": {
+        "card": "arts",
+        "value": 750
+      },
+      "classPassive": [
+        {
+          "type": "artsBuff",
+          "value": 8,
+          "turn": -1,
+          "count": -1
+        }
+      ]
+    },
+    {
+      "aaId": 506200,
+      "id": "506200-2",
+      "collectionNo": 490,
+      "anotherVersionName": "Q全",
+      "name": "蒼崎橙子",
+      "rarity": 5,
+      "className": "caster",
+      "attribute": "human",
+      "atkMax": 10650,
+      "atk120": 13684,
+      "starGen": 11,
+      "npGain": 0.42,
+      "hitCounts": {
+        "buster": 4,
+        "arts": 4,
+        "quick": 5,
+        "extra": 6,
+        "np": 6
+      },
+      "hitDistributions": {
+        "buster": [
+          10,
+          20,
+          30,
+          40
+        ],
+        "arts": [
+          10,
+          20,
+          30,
+          40
+        ],
+        "quick": [
+          6,
+          13,
+          20,
+          26,
+          35
+        ],
+        "extra": [
+          4,
+          9,
+          14,
+          19,
+          23,
+          31
+        ],
+        "np": [
+          4,
+          9,
+          14,
+          19,
+          23,
+          31
+        ]
+      },
+      "noblePhantasm": {
+        "card": "quick",
+        "value": 1000
+      },
+      "classPassive": [
+        {
+          "type": "artsBuff",
+          "value": 8,
+          "turn": -1,
+          "count": -1
+        }
+      ]
+    },
+    {
+      "aaId": 506200,
+      "id": "506200-3",
+      "collectionNo": 490,
+      "anotherVersionName": "B全",
+      "name": "蒼崎橙子",
+      "rarity": 5,
+      "className": "caster",
+      "attribute": "human",
+      "atkMax": 10650,
+      "atk120": 13684,
+      "starGen": 11,
+      "npGain": 0.42,
+      "hitCounts": {
+        "buster": 4,
+        "arts": 4,
+        "quick": 5,
+        "extra": 6,
+        "np": 6
+      },
+      "hitDistributions": {
+        "buster": [
+          10,
+          20,
+          30,
+          40
+        ],
+        "arts": [
+          10,
+          20,
+          30,
+          40
+        ],
+        "quick": [
+          6,
+          13,
+          20,
+          26,
+          35
+        ],
+        "extra": [
+          4,
+          9,
+          14,
+          19,
+          23,
+          31
+        ],
+        "np": [
+          4,
+          9,
+          14,
+          19,
+          23,
+          31
+        ]
+      },
+      "noblePhantasm": {
+        "card": "buster",
+        "value": 500
+      },
+      "classPassive": [
+        {
+          "type": "artsBuff",
+          "value": 8,
+          "turn": -1,
+          "count": -1
+        }
+      ]
     }
   ],
   "lastQuestOpenAt": 1796979600
